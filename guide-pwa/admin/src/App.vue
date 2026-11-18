@@ -1,0 +1,155 @@
+<script setup lang="ts">
+import { computed, ref } from "vue";
+import AuxiliaryView from "./views/AuxiliaryView.vue";
+import AvatarView from "./views/AvatarView.vue";
+import KnowledgeView from "./views/KnowledgeView.vue";
+import OverviewView from "./views/OverviewView.vue";
+import ScreenView from "./views/ScreenView.vue";
+import SentimentView from "./views/SentimentView.vue";
+
+type Module = {
+  key: string;
+  title: string;
+  detail: string;
+  status: "P0" | "P1";
+  group: "必选模块" | "辅助分析";
+};
+
+const modules: Module[] = [
+  {
+    key: "overview",
+    title: "数据总览",
+    detail: "关键指标、服务趋势与最近对话",
+    status: "P1",
+    group: "辅助分析"
+  },
+  {
+    key: "knowledge",
+    title: "知识库管理",
+    detail: "Dify 绑定、文档状态、FAQ 与检索测试",
+    status: "P0",
+    group: "必选模块"
+  },
+  {
+    key: "avatar",
+    title: "数字人形象",
+    detail: "Live2D 皮套、Qwen3-Omni 音色与讲解风格",
+    status: "P0",
+    group: "必选模块"
+  },
+  {
+    key: "sentiment",
+    title: "游客感受度",
+    detail: "关注点、情感趋势与现场服务建议",
+    status: "P0",
+    group: "必选模块"
+  },
+  {
+    key: "screen",
+    title: "数据大屏",
+    detail: "服务人次、热门问题、满意度与实时对话",
+    status: "P0",
+    group: "必选模块"
+  },
+  {
+    key: "conversation",
+    title: "对话管理",
+    detail: "轮次检索、引用、打断和延迟",
+    status: "P1",
+    group: "辅助分析"
+  },
+  {
+    key: "insight",
+    title: "游客洞察",
+    detail: "兴趣、关注点与满意度分布",
+    status: "P1",
+    group: "辅助分析"
+  },
+  {
+    key: "route",
+    title: "路线效果",
+    detail: "生成、采纳、完成和评分",
+    status: "P1",
+    group: "辅助分析"
+  }
+];
+
+const activeKey = ref("overview");
+const active = computed(
+  () => modules.find((item) => item.key === activeKey.value) ?? modules[0]
+);
+const p0 = modules.filter((item) => item.group === "必选模块");
+const p1 = modules.filter((item) => item.group === "辅助分析");
+</script>
+
+<template>
+  <div class="admin-shell">
+    <aside class="sidebar">
+      <div class="brand">
+        <span>AI GUIDE · ADMIN</span>
+        <h1>景区向导后台</h1>
+      </div>
+
+      <nav>
+        <p class="nav-label">必选模块</p>
+        <button
+          v-for="module in p0"
+          :key="module.key"
+          :class="{ active: module.key === activeKey }"
+          @click="activeKey = module.key"
+        >
+          <span>{{ module.title }}</span>
+          <small>{{ module.status }}</small>
+        </button>
+        <p class="nav-label second">辅助分析</p>
+        <button
+          v-for="module in p1"
+          :key="module.key"
+          :class="{ active: module.key === activeKey }"
+          @click="activeKey = module.key"
+        >
+          <span>{{ module.title }}</span>
+          <small>{{ module.status }}</small>
+        </button>
+      </nav>
+
+      <div class="sidebar-foot">
+        <span class="health-dot" />
+        <div>
+          <strong>Open-LLM-VTuber 底座</strong>
+          <small>Qwen3-Omni · Dify · SQLite</small>
+        </div>
+      </div>
+    </aside>
+
+    <main :class="['workspace', { 'screen-workspace': activeKey === 'screen' }]">
+      <header class="workspace-head">
+        <div>
+          <p class="eyebrow">ADMIN CONSOLE / {{ active.status }}</p>
+          <h2>{{ active.title }}</h2>
+          <p>{{ active.detail }}</p>
+        </div>
+        <div class="head-actions">
+          <el-tag type="warning" effect="plain">演示环境</el-tag>
+          <el-button>操作手册</el-button>
+        </div>
+      </header>
+
+      <OverviewView v-if="activeKey === 'overview'" />
+      <KnowledgeView v-else-if="activeKey === 'knowledge'" />
+      <AvatarView v-else-if="activeKey === 'avatar'" />
+      <SentimentView v-else-if="activeKey === 'sentiment'" />
+      <ScreenView v-else-if="activeKey === 'screen'" />
+      <AuxiliaryView
+        v-else
+        :mode="
+          activeKey === 'conversation'
+            ? 'conversation'
+            : activeKey === 'insight'
+              ? 'insight'
+              : 'route'
+        "
+      />
+    </main>
+  </div>
+</template>

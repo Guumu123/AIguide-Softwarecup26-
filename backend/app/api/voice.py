@@ -21,7 +21,7 @@ async def handle_voice(file: UploadFile = File(...)):
 
     try:
         # 2. FunASR: 语音识别 + 语音情感
-        asr_result = asr_service.transcribe(temp_path)
+        asr_result = await asr_service.transcribe(temp_path)
         text = asr_result['text']
         voice_emo = asr_result.get('emotion', 'neutral')
 
@@ -29,7 +29,7 @@ async def handle_voice(file: UploadFile = File(...)):
         context_docs = rag_service.retrieve(text, k=3)
 
         # 4. LLM: 导游问答 + 文本情感分析
-        llm_response = llm_service.chat_with_sentiment(text, context=context_docs)
+        llm_response = await llm_service.chat_with_sentiment(text, context=context_docs)
         answer = llm_response['answer']
         text_emo = llm_response['sentiment']
         confidence = llm_response['confidence']
@@ -38,7 +38,7 @@ async def handle_voice(file: UploadFile = File(...)):
         final_emotion_data = emotion_service.get_fused_emotion(voice_emo, text_emo, confidence)
 
         # 6. QwenTTS语音合成
-        audio_url = tts_service.synthesize(answer, emotion=final_emotion_data['emotion'])
+        audio_url = await tts_service.synthesize(answer, emotion=final_emotion_data['emotion'])
 
         return {
             'text': answer,

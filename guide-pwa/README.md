@@ -1,0 +1,148 @@
+# AI 景区数字人向导（课程设计演示版）
+
+> 当前交付目标是“能启动、能演示”。数字人直接使用成熟项目
+> **Open-LLM-VTuber 1.2.1**（`app-v2/`，MIT）作为底座；
+> 本目录保留景区知识代理与 Vue 管理后台，不再维护自研游客端。
+
+## 1. 运行组成
+
+| 服务 | 目录 | 默认地址 | 作用 |
+|---|---|---|---|
+| 数字人 | `app-v2/` | http://127.0.0.1:12393 | Live2D、文字/语音对话、字幕、打断、播报 |
+| 知识代理 | `guide-pwa/backend/` | http://127.0.0.1:8000 | OpenAI 兼容接口、本地知识检索、Qwen3-Omni 适配 |
+| 管理后台 | `guide-pwa/admin/` | http://127.0.0.1:5174 | 知识库、FAQ、形象配置、感受度、数据大屏 |
+
+数字人页面使用 Open-LLM-VTuber 自带 Web 前端和 `deepfish`（DeepFish 大肥鱼）
+Live2D 皮套。模型仅用于课程设计和非商业演示，不得二次分发。
+知识代理通过 `POST /v1/chat/completions` 接入 Open-LLM-VTuber，
+不需要修改其 LLM 协议。
+
+## 2. 一键启动（推荐）
+
+直接打开数字人：双击项目根目录的 **`打开数字人.lnk`**。
+
+需要分别控制三个服务时，双击 **`数字人控制台.exe`**。程序提供：
+
+- 数字人开关：自动启动知识服务和数字人，并打开数字人页面；
+- 三个服务的独立启动、停止与打开按钮；
+- “启动全部”“停止全部”和日志目录入口；
+- 实时端口状态，关闭控制台窗口不会停止服务。
+
+“数字人控制台”源码与构建说明见 [`../launcher/README.md`](../launcher/README.md)；
+完整的设计、启停流程、日志和排障说明见
+[`../技术文档/05_演示启动器与运行控制.md`](../技术文档/05_演示启动器与运行控制.md)。
+
+## 3. 命令行启动（备选）
+
+在仓库根目录：
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\start-demo.ps1
+```
+
+脚本会跳过已启动的服务，并等待三个端口就绪。日志位于根目录 `logs\demo\`。
+只启动服务、不自动打开浏览器：
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\start-demo.ps1 -NoBrowser
+```
+
+## 4. 手动启动
+
+### 4.1 知识代理
+
+```powershell
+cd D:\Desktop\softwarecup\guide-pwa\backend
+.\.venv\Scripts\python.exe -m uvicorn app.main:app `
+  --host 127.0.0.1 --port 8000
+```
+
+初始化演示 FAQ 与 `deepfish` 形象记录：
+
+```powershell
+.\.venv\Scripts\python.exe .\scripts\seed_demo.py
+```
+
+### 4.2 数字人
+
+```powershell
+cd D:\Desktop\softwarecup\app-v2
+.\.venv\Scripts\python.exe .\run_server.py
+```
+
+### 4.3 管理后台
+
+```powershell
+cd D:\Desktop\softwarecup\guide-pwa\admin
+npm run dev
+```
+
+## 5. Qwen3-Omni 配置
+
+```powershell
+Copy-Item D:\Desktop\softwarecup\guide-pwa\.env.example `
+  D:\Desktop\softwarecup\guide-pwa\.env
+```
+
+填写真实 DashScope Key：
+
+```text
+DASHSCOPE_API_KEY=sk-...
+QWEN_OMNI_MODEL=qwen3.5-omni-flash
+```
+
+重启知识代理后：
+
+- 文本问答优先使用 Qwen3-Omni 生成；
+- 浏览器麦克风录音提交到 `/api/transcribe`，由 Qwen3-Omni 转写；
+- Dify 已配置时优先使用 Dify 检索，否则使用 SQLite 本地知识索引。
+
+未配置 Key 时，文本问答自动回退到本地知识证据，仍可完成课堂演示；
+语音转写会尝试窗口本机 `System.Speech` 的 `zh-CN` 识别器（需已安装中文语音包）。
+
+## 6. 演示步骤
+
+1. 打开数字人页面，确认 Live2D 皮套和“已连接”状态。
+2. 输入“灵山大佛有多高？”，观察字幕、语音播报和 Live2D 动作。
+3. 打开管理后台，展示知识文档、FAQ、Top-K 检索和最近对话。
+4. 在答辩中说明：联网时使用 Qwen3-Omni，本地无 Key 时使用知识回退和 Windows 离线识别。
+
+## 7. 当前实现
+
+- 数字人底座：Open-LLM-VTuber 1.2.1，使用其 Web 前端、Live2D、对话记忆和打断能力。
+- 视觉形象：`deepfish`（DeepFish 大肥鱼）Live2D 皮套，不做服装/换装系统。
+- 语音识别：自定义 `omni_asr` 适配器，WAV 上行到本地知识代理；在线失败时回退到 Windows 中文识别。
+- 语音合成：Edge TTS 中文音色；网络不可用时回退到 Windows 系统中文语音。
+- 知识库：Dify 优先；无 Dify 时使用 SQLite 文档分块、FAQ 和关键词检索。
+- 管理后台：本地 SQLite 持久化知识文档、FAQ、形象配置和对话统计。
+
+## 8. 验证
+
+```powershell
+cd D:\Desktop\softwarecup\guide-pwa\backend
+.\.venv\Scripts\python.exe -m pytest -q
+
+cd D:\Desktop\softwarecup\app-v2
+.\.venv\Scripts\python.exe .\scripts\smoke_ws.py `
+  --text "灵山大佛有多高？"
+
+cd D:\Desktop\softwarecup\guide-pwa\admin
+npm run build
+```
+
+## 9. 演示边界
+
+- 没有真实 Key 时，回答来自“本地检索 + 模板化表述”，不是 Qwen3-Omni 实时生成。
+- Windows 离线识别依赖系统已安装 `zh-CN` 语音识别器，不能替代在线 Qwen3-Omni 的多语言能力。
+- `deepfish` 由神宫凉子制作、霓虹猫_NeonNeko 建模，来源为 B 站
+  `BV1KmxY66EZ3`，角色许可为 CC BY-NC-SA 4.0；仅限课程设计、个人学习和
+  非商业演示，不得二次分发模型文件。
+- 管理后台记录的形象配置不会自动改写 `app-v2/conf.yaml`；当前实际皮套以该配置为准。
+- 不做 GPS/室内定位，不把“按住录音”描述为自动 VAD。
+- 不对 100 题准确率或首音频 P95 作未经实测的承诺。
+
+## 10. 详细文档
+
+- [当前架构](docs/00_cleanroom_architecture.md)
+- [API 契约](docs/01_api_contract.md)
+- [赛题需求契合度](docs/02_requirements_fit.md)

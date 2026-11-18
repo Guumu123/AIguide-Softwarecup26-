@@ -16,6 +16,7 @@ class Settings(BaseSettings):
     ACCESS_TOKEN_EXPIRE_MINUTES: int = int(os.getenv("ACCESS_TOKEN_EXPIRE_MINUTES", "1440"))
     
     # AI Services
+    DASHSCOPE_API_KEY: str = os.getenv("DASHSCOPE_API_KEY", "")
     QWEN_API_KEY: str = os.getenv("QWEN_API_KEY", "")
     FUNASR_URL: str = os.getenv("FUNASR_URL", "http://localhost:10010")
     TTS_URL: str = os.getenv("TTS_URL", "http://localhost:10020")

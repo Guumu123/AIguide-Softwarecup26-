@@ -1,0 +1,134 @@
+from __future__ import annotations
+
+import json
+
+import httpx
+
+from app.config import settings
+from app.models.schemas import Citation
+
+
+class DifyNotConfigured(RuntimeError):
+    pass
+
+
+class DifyAdapter:
+    def __init__(self) -> None:
+        self.base_url = settings.dify_base_url
+        self.api_key = settings.dify_api_key
+        self.dataset_id = settings.dify_dataset_id
+
+    async def retrieve(self, query: str, top_k: int = 4) -> list[Citation]:
+        if not settings.dify_configured:
+            return []
+
+        payload = {
+            "query": query,
+            "retrieval_model": {
+                "search_method": "hybrid_search",
+                "reranking_enable": True,
+                "top_k": top_k,
+                "score_threshold_enabled": False,
+            },
+        }
+        headers = {
+            "Authorization": f"Bearer {self.api_key}",
+            "Content-Type": "application/json",
+        }
+        url = f"{self.base_url}/datasets/{self.dataset_id}/retrieve"
+        async with httpx.AsyncClient(timeout=20.0) as client:
+            response = await client.post(url, headers=headers, json=payload)
+            response.raise_for_status()
+            body = response.json()
+
+        citations: list[Citation] = []
+        for record in body.get("records", []):
+            segment = record.get("segment") or {}
+            document = segment.get("document") or {}
+            citations.append(
+                Citation(
+                    content=segment.get("content", ""),
+                    score=record.get("score"),
+                    source=document.get("name"),
+                )
+            )
+        return citations
+
+    async def upload_document(
+        self,
+        filename: str,
+        content: bytes,
+        mime_type: str,
+    ) -> dict:
+        if not settings.dify_configured:
+            raise DifyNotConfigured("Dify dataset is not configured")
+
+        headers = {"Authorization": f"Bearer {self.api_key}"}
+        data = {
+            "data": json.dumps(
+                {
+                    "indexing_technique": "high_quality",
+                    "process_rule": {"mode": "automatic"},
+                },
+                ensure_ascii=False,
+            )
+        }
+        files = {"file": (filename, content, mime_type)}
+        url = (
+            f"{self.base_url}/datasets/{self.dataset_id}/documents/create-by-file"
+        )
+        async with httpx.AsyncClient(timeout=60.0) as client:
+            response = await client.post(
+                url,
+                headers=headers,
+                data=data,
+                files=files,
+            )
+            response.raise_for_status()
+            return response.json()
+
+    async def delete_document(self, document_id: str) -> None:
+        if not settings.dify_configured:
+            raise DifyNotConfigured("Dify dataset is not configured")
+        headers = {
+            "Authorization": f"Bearer {self.api_key}",
+            "Content-Type": "application/json",
+        }
+        url = (
+            f"{self.base_url}/datasets/{self.dataset_id}/documents/{document_id}"
+        )
+        async with httpx.AsyncClient(timeout=20.0) as client:
+            response = await client.delete(url, headers=headers)
+            response.raise_for_status()
+
+    async def list_documents(self, limit: int = 100) -> list[dict]:
+        if not settings.dify_configured:
+            raise DifyNotConfigured("Dify dataset is not configured")
+        headers = {"Authorization": f"Bearer {self.api_key}"}
+        url = f"{self.base_url}/datasets/{self.dataset_id}/documents"
+        async with httpx.AsyncClient(timeout=20.0) as client:
+            response = await client.get(
+                url,
+                headers=headers,
+                params={"page": 1, "limit": limit},
+            )
+            response.raise_for_status()
+            body = response.json()
+
+        documents: list[dict] = []
+        for item in body.get("data", []):
+            documents.append(
+                {
+                    "id": item.get("id", ""),
+                    "filename": item.get("name", "未命名文档"),
+                    "doc_type": item.get("doc_form", "text_model"),
+                    "status": item.get("indexing_status", "unknown"),
+                    "chunk_count": item.get("segment_count", 0),
+                    "updated_at": item.get("updated_at")
+                    or item.get("created_at"),
+                }
+            )
+        return documents
+
+
+dify = DifyAdapter()

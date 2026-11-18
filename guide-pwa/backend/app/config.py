@@ -1,0 +1,58 @@
+from __future__ import annotations
+
+import os
+from dataclasses import dataclass
+from pathlib import Path
+
+from dotenv import load_dotenv
+
+
+ROOT = Path(__file__).resolve().parents[2]
+load_dotenv(ROOT / ".env")
+
+
+def _csv(value: str) -> tuple[str, ...]:
+    return tuple(item.strip() for item in value.split(",") if item.strip())
+
+
+@dataclass(frozen=True)
+class Settings:
+    app_env: str = os.getenv("APP_ENV", "development")
+    database_url: str = os.getenv(
+        "DATABASE_URL", "postgresql+asyncpg://guide:guide@localhost:5432/guide"
+    )
+    guide_db_path: str = (
+        os.getenv("GUIDE_DB_PATH") or str(ROOT / "var" / "guide.db")
+    )
+    local_knowledge_dir: Path = Path(
+        os.getenv("LOCAL_KNOWLEDGE_DIR") or str(ROOT / "var" / "knowledge")
+    )
+    redis_url: str = os.getenv("REDIS_URL", "redis://localhost:6379/0")
+    allowed_origins: tuple[str, ...] = _csv(
+        os.getenv("ALLOWED_ORIGINS", "http://localhost:5173,http://localhost:5174")
+    )
+
+    dashscope_api_key: str = os.getenv("DASHSCOPE_API_KEY", "")
+    omni_base_url: str = os.getenv(
+        "QWEN_OMNI_BASE_URL",
+        "https://dashscope.aliyuncs.com/compatible-mode/v1",
+    ).rstrip("/")
+    omni_model: str = os.getenv("QWEN_OMNI_MODEL", "qwen3.5-omni-flash")
+    omni_voice: str = os.getenv("QWEN_OMNI_VOICE", "Tina")
+    omni_audio_format: str = os.getenv("QWEN_OMNI_AUDIO_FORMAT", "wav")
+    max_audio_bytes: int = int(os.getenv("MAX_AUDIO_BYTES", str(8 * 1024 * 1024)))
+
+    dify_base_url: str = os.getenv("DIFY_BASE_URL", "http://localhost/v1").rstrip("/")
+    dify_api_key: str = os.getenv("DIFY_API_KEY", "")
+    dify_dataset_id: str = os.getenv("DIFY_DATASET_ID", "")
+
+    @property
+    def omni_configured(self) -> bool:
+        return bool(self.dashscope_api_key)
+
+    @property
+    def dify_configured(self) -> bool:
+        return bool(self.dify_api_key and self.dify_dataset_id)
+
+
+settings = Settings()

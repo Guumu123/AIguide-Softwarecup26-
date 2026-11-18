@@ -1,0 +1,104 @@
+# 00 当前架构
+
+> 2026-11-18 修订：课程设计以“成熟项目 + 少量集成”为主，
+> 不再采用从零重写数字人的 clean-room 路线。
+
+## 1. 技术路线
+
+数字人使用 **Open-LLM-VTuber 1.2.1** 作为底座，直接获得：
+
+- Live2D Web 前端和 DeepFish 大肥鱼皮套；
+- 文字输入、TTS 播报、字幕、角色记忆和打断；
+- WebSocket 会话协议与对话日志；
+- 可扩展的 LLM、ASR、TTS 适配器接口。
+
+本项目只补充课程设计需要、底座中不存在的业务能力：
+
+- 景区知识库检索与 OpenAI 兼容适配；
+- Qwen3-Omni 语音转写适配；
+- 知识库、数字人配置、游客感受度和数据大屏管理页面。
+
+## 2. 运行架构
+
+```text
+浏览器
+  └─ Open-LLM-VTuber Web 前端（127.0.0.1:12393）
+        ├─ Live2D：deepfish（DeepFish 大肥鱼）
+        ├─ 对话：WebSocket
+        ├─ ASR：omni_asr → 127.0.0.1:8000/api/transcribe
+        ├─ LLM：openai_compatible_llm → 127.0.0.1:8000/v1
+        └─ TTS：Edge TTS，失败时回退 Windows 系统语音
+                         │
+                景区知识代理（127.0.0.1:8000）
+                  ├─ /v1/chat/completions（流式/非流式）
+                  ├─ Dify 检索（可选）
+                  ├─ SQLite 本地文档与 FAQ 检索
+                  ├─ Qwen3-Omni 文本生成（配置 Key 时）
+                  └─ 对话轮次写入 SQLite
+                         │
+                管理后台（127.0.0.1:5174）
+                  ├─ 知识文档与 FAQ
+                  ├─ 数字人形象记录
+                  ├─ 游客感受度
+                  └─ 数据大屏与对话记录
+```
+
+桌面入口 `数字人控制台.exe` 位于上述三个服务之上，只负责端口检测、服务启停、
+打开页面和收集日志，不改变业务链路。只打开数字人时可使用 `打开数字人.lnk`。
+设计与排障说明见
+[`技术文档/05_演示启动器与运行控制.md`](../../技术文档/05_演示启动器与运行控制.md)。
+
+## 3. 关键接入点
+
+### 3.1 OpenAI 兼容知识接口
+
+`guide-pwa/backend/app/api/openai_compat.py` 提供：
+
+```text
+POST /v1/chat/completions
+```
+
+`app-v2/conf.yaml` 使用：
+
+```yaml
+llm_provider: openai_compatible_llm
+base_url: http://127.0.0.1:8000/v1
+model: scenic-guide
+```
+
+这样 Open-LLM-VTuber 的对话状态机和前端不需要改动。
+
+### 3.2 Qwen3-Omni 语音转写
+
+`app-v2/src/open_llm_vtuber/asr/omni_asr.py` 将浏览器录音转为 16 kHz WAV，
+提交到知识代理的 `/api/transcribe`。知识代理再调用 DashScope
+OpenAI 兼容接口的 `qwen3.5-omni-flash`。
+
+### 3.3 离线演示回退
+
+- 无 DashScope Key：知识代理直接返回本地检索到的证据句，并标注“资料中查到”；
+  语音转写回退到 Windows `System.Speech` 的 `zh-CN` 识别器。
+- Edge TTS 无法联网：`edge_tts.py` 调用 Windows `System.Speech` 生成中文 WAV。
+- 无 Dify：使用 SQLite 文档分块与 FAQ 关键词检索。
+
+这些回退只保证课堂演示可用，不等同于在线大模型的完整能力。
+
+## 4. 范围决策
+
+| 事项 | 决策 |
+|---|---|
+| 数字人底座 | Open-LLM-VTuber，直接运行，不重写 |
+| 数字人服装 | 本期不做，只用已接入的 `deepfish` 皮套 |
+| 多模态模型 | 明确为 Qwen3-Omni |
+| 终端 | Web/PWA 浏览器 + 桌面演示 |
+| 定位 | 不做 |
+| 管理后台 | 保留并细化，使用 SQLite 持久化 |
+| 旧原型 | `flutter/`、旧 `backend/`、`manager/`、`AI/` 不作为实现基线 |
+
+## 5. 当前限制
+
+- 无真实 `DASHSCOPE_API_KEY` 时，文本回答是本地知识回退，语音转写走 Windows 离线识别。
+- Windows 离线识别要求系统安装 `zh-CN` 语音识别器，且只保证中文普通话课堂演示。
+- 管理后台的形象配置与 `app-v2/conf.yaml` 尚未自动同步。
+- 没有正式的 100 题准确率和 30 次首音频延迟报告。
+- `deepfish` 仅获准用于非商业课程演示，不得把模型文件提交到公开仓库或二次分发。

@@ -19,11 +19,21 @@ ENV/
 # Project specific
 知识库/20260323113204906 (1).zip
 *.log
+logs/
 node_modules/
 dist/
 build/
 .history/
+*.zip
+*.tsbuildinfo
 
 # Local data that shouldn't be shared
 *.db
 *.sqlite3
+
+# Preserved upstream Git metadata for absorbed source trees
+.upstream/
+data/.git/
+
+# Superseded self-built visitor client; current baseline is guide-pwa/admin
+guide-pwa/web/

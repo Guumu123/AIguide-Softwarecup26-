@@ -1,0 +1,100 @@
+{"id": "q001", "category": "数字事实", "question": "灵山大佛通高多少米？", "expected_groups": [["88米", "88 米", "八十八米"]], "source_fact": "buddha-height", "variant": 1}
+{"id": "q002", "category": "数字事实", "question": "大佛总高度是多少呀", "expected_groups": [["88米", "88 米", "八十八米"]], "source_fact": "buddha-height", "variant": 2}
+{"id": "q003", "category": "数字事实", "question": "灵山大佛的88米由哪两部分组成？", "expected_groups": [["79米", "79 米"], ["9米", "9 米"]], "source_fact": "buddha-composition", "variant": 1}
+{"id": "q004", "category": "数字事实", "question": "大佛佛体和莲花瓣各多高", "expected_groups": [["79米", "79 米"], ["9米", "9 米"]], "source_fact": "buddha-composition", "variant": 2}
+{"id": "q005", "category": "数字事实", "question": "灵山大佛含台基总高多少米？", "expected_groups": [["101.5米", "101.5 米"]], "source_fact": "buddha-base", "variant": 1}
+{"id": "q006", "category": "数字事实", "question": "算上台基大佛有多高", "expected_groups": [["101.5米", "101.5 米"]], "source_fact": "buddha-base", "variant": 2}
+{"id": "q007", "category": "数字事实", "question": "灵山大佛用了多少吨铜？", "expected_groups": [["725吨", "725 吨"]], "source_fact": "buddha-copper", "variant": 1}
+{"id": "q008", "category": "数字事实", "question": "大佛的耗铜量是多少", "expected_groups": [["725吨", "725 吨"]], "source_fact": "buddha-copper", "variant": 2}
+{"id": "q009", "category": "数字事实", "question": "灵山大佛有多少级登云道？", "expected_groups": [["216级", "216 级", "216"]], "source_fact": "buddha-steps", "variant": 1}
+{"id": "q010", "category": "数字事实", "question": "登大佛总共要爬多少级台阶", "expected_groups": [["216级", "216 级", "216"]], "source_fact": "buddha-steps", "variant": 2}
+{"id": "q011", "category": "历史文化", "question": "灵山大佛216级台阶有什么寓意？", "expected_groups": [["108"], ["烦恼"], ["愿望"]], "source_fact": "buddha-step-meaning", "variant": 1}
+{"id": "q012", "category": "历史文化", "question": "大佛台阶为什么分成两段108级", "expected_groups": [["108"], ["烦恼"], ["愿望"]], "source_fact": "buddha-step-meaning", "variant": 2}
+{"id": "q013", "category": "数字事实", "question": "灵山大照壁有多长？", "expected_groups": [["39.8米", "39.8 米"]], "source_fact": "zhaobi-length", "variant": 1}
+{"id": "q014", "category": "数字事实", "question": "景区入口大照壁长度是多少", "expected_groups": [["39.8米", "39.8 米"]], "source_fact": "zhaobi-length", "variant": 2}
+{"id": "q015", "category": "数字事实", "question": "灵山大照壁有多高？", "expected_groups": [["7米", "7 米"]], "source_fact": "zhaobi-height", "variant": 1}
+{"id": "q016", "category": "数字事实", "question": "大照壁最高处多少米", "expected_groups": [["7米", "7 米"]], "source_fact": "zhaobi-height", "variant": 2}
+{"id": "q017", "category": "景点事实", "question": "五明桥一共有几座桥？", "expected_groups": [["5座", "五座", "5 座"]], "source_fact": "wuming-bridges", "variant": 1}
+{"id": "q018", "category": "景点事实", "question": "香水海上的五明桥是几座", "expected_groups": [["5座", "五座", "5 座"]], "source_fact": "wuming-bridges", "variant": 2}
+{"id": "q019", "category": "历史文化", "question": "五明桥的五明指哪五种智慧？", "expected_groups": [["声明"], ["因明"], ["内明"], ["医方明"], ["工巧明"]], "source_fact": "five-wisdoms", "variant": 1}
+{"id": "q020", "category": "历史文化", "question": "佛教五明包括哪些内容", "expected_groups": [["声明"], ["因明"], ["内明"], ["医方明"], ["工巧明"]], "source_fact": "five-wisdoms", "variant": 2}
+{"id": "q021", "category": "数字事实", "question": "佛足坛每只佛足印多长多宽？", "expected_groups": [["1.2米", "1.2 米"], ["0.6米", "0.6 米"]], "source_fact": "buddha-foot-size", "variant": 1}
+{"id": "q022", "category": "数字事实", "question": "佛足印的尺寸是多少", "expected_groups": [["1.2米", "1.2 米"], ["0.6米", "0.6 米"]], "source_fact": "buddha-foot-size", "variant": 2}
+{"id": "q023", "category": "数字事实", "question": "佛足印足心刻有多少种吉祥图案？", "expected_groups": [["32种", "三十二种", "32 种"]], "source_fact": "buddha-foot-patterns", "variant": 1}
+{"id": "q024", "category": "数字事实", "question": "佛足坛的吉祥瑞相有多少种", "expected_groups": [["32种", "三十二种", "32 种"]], "source_fact": "buddha-foot-patterns", "variant": 2}
+{"id": "q025", "category": "数字事实", "question": "五智门高多少米？", "expected_groups": [["16.8米", "16.8 米"]], "source_fact": "wuzhi-height", "variant": 1}
+{"id": "q026", "category": "数字事实", "question": "五智门有多高", "expected_groups": [["16.8米", "16.8 米"]], "source_fact": "wuzhi-height", "variant": 2}
+{"id": "q027", "category": "数字事实", "question": "五智门宽多少米？", "expected_groups": [["35米", "35 米"]], "source_fact": "wuzhi-width", "variant": 1}
+{"id": "q028", "category": "数字事实", "question": "五智门的宽度是多少", "expected_groups": [["35米", "35 米"]], "source_fact": "wuzhi-width", "variant": 2}
+{"id": "q029", "category": "景点事实", "question": "五智门是什么造型？", "expected_groups": [["五门六柱", "5门6柱"]], "source_fact": "wuzhi-form", "variant": 1}
+{"id": "q030", "category": "景点事实", "question": "五智门有几门几柱", "expected_groups": [["五门六柱", "5门6柱"]], "source_fact": "wuzhi-form", "variant": 2}
+{"id": "q031", "category": "数字事实", "question": "菩提大道长约多少米？", "expected_groups": [["250米", "250 米"]], "source_fact": "bodhi-length", "variant": 1}
+{"id": "q032", "category": "数字事实", "question": "菩提大道有多长", "expected_groups": [["250米", "250 米"]], "source_fact": "bodhi-length", "variant": 2}
+{"id": "q033", "category": "数字事实", "question": "菩提大道宽约多少米？", "expected_groups": [["10米", "10 米"]], "source_fact": "bodhi-width", "variant": 1}
+{"id": "q034", "category": "数字事实", "question": "菩提大道路面有多宽", "expected_groups": [["10米", "10 米"]], "source_fact": "bodhi-width", "variant": 2}
+{"id": "q035", "category": "景点事实", "question": "菩提大道两侧的菩提树从哪里引进？", "expected_groups": [["印度"]], "source_fact": "bodhi-trees", "variant": 1}
+{"id": "q036", "category": "景点事实", "question": "菩提大道的菩提树有什么来历", "expected_groups": [["印度"]], "source_fact": "bodhi-trees", "variant": 2}
+{"id": "q037", "category": "数字事实", "question": "九龙灌浴中央的鎏金太子佛多高？", "expected_groups": [["7.2米", "7.2 米"]], "source_fact": "jiulong-prince", "variant": 1}
+{"id": "q038", "category": "数字事实", "question": "九龙灌浴太子佛像高度是多少", "expected_groups": [["7.2米", "7.2 米"]], "source_fact": "jiulong-prince", "variant": 2}
+{"id": "q039", "category": "数字事实", "question": "九龙灌浴周围有多少只凤凰雕塑？", "expected_groups": [["72只", "七十二只", "72 只"]], "source_fact": "jiulong-phoenixes", "variant": 1}
+{"id": "q040", "category": "数字事实", "question": "九龙灌浴的凤凰雕塑数量是多少", "expected_groups": [["72只", "七十二只", "72 只"]], "source_fact": "jiulong-phoenixes", "variant": 2}
+{"id": "q041", "category": "运营信息", "question": "九龙灌浴平日有哪些表演场次？", "expected_groups": [["10:00", "10点"], ["11:30", "11点30"], ["13:30", "13点30"], ["15:00", "15点"]], "source_fact": "jiulong-times", "variant": 1}
+{"id": "q042", "category": "运营信息", "question": "九龙灌浴平时几点开始表演", "expected_groups": [["10:00", "10点"], ["11:30", "11点30"], ["13:30", "13点30"], ["15:00", "15点"]], "source_fact": "jiulong-times", "variant": 2}
+{"id": "q043", "category": "运营信息", "question": "九龙灌浴每场表演大约多长时间？", "expected_groups": [["15分钟", "15 分钟"]], "source_fact": "jiulong-duration", "variant": 1}
+{"id": "q044", "category": "运营信息", "question": "九龙灌浴一场演出多久", "expected_groups": [["15分钟", "15 分钟"]], "source_fact": "jiulong-duration", "variant": 2}
+{"id": "q045", "category": "历史文化", "question": "祥符禅寺始建于哪个朝代？", "expected_groups": [["唐", "唐代", "贞观"]], "source_fact": "xiangfu-history", "variant": 1}
+{"id": "q046", "category": "历史文化", "question": "祥符禅寺最早建于什么时候", "expected_groups": [["唐", "唐代", "贞观"]], "source_fact": "xiangfu-history", "variant": 2}
+{"id": "q047", "category": "数字事实", "question": "祥符禅寺的祥符禅钟有多重？", "expected_groups": [["12.8吨", "12.8 吨"]], "source_fact": "xiangfu-bell", "variant": 1}
+{"id": "q048", "category": "数字事实", "question": "江南第一钟重多少吨", "expected_groups": [["12.8吨", "12.8 吨"]], "source_fact": "xiangfu-bell", "variant": 2}
+{"id": "q049", "category": "景点事实", "question": "祥符禅寺的古银杏树龄大约多少年？", "expected_groups": [["1000", "千年", "逾千年"]], "source_fact": "xiangfu-ginkgo", "variant": 1}
+{"id": "q050", "category": "景点事实", "question": "寺里的千年银杏有多老", "expected_groups": [["1000", "千年", "逾千年"]], "source_fact": "xiangfu-ginkgo", "variant": 2}
+{"id": "q051", "category": "数字事实", "question": "阿育王柱通高多少米？", "expected_groups": [["16.9米", "16.9 米"]], "source_fact": "ashoka-height", "variant": 1}
+{"id": "q052", "category": "数字事实", "question": "阿育王柱总重量多少吨？", "expected_groups": [["180吨", "180 吨"]], "source_fact": "ashoka-weight", "variant": 1}
+{"id": "q053", "category": "历史文化", "question": "阿育王柱柱头有几头狮子？", "expected_groups": [["四头", "4头", "四个", "4个"], ["东南西北", "四方"]], "source_fact": "ashoka-lions", "variant": 1}
+{"id": "q054", "category": "数字事实", "question": "佛教文化博览馆总建筑面积多少？", "expected_groups": [["10000平方米", "1万平方米", "10000 平方米"]], "source_fact": "museum-area", "variant": 1}
+{"id": "q055", "category": "数字事实", "question": "灵山梵宫建筑面积多少？", "expected_groups": [["7.2万平方米", "72000平方米", "7.2 万平方米"]], "source_fact": "fan-palace-area", "variant": 1}
+{"id": "q056", "category": "景点事实", "question": "佛教文化博览馆共有几层？", "expected_groups": [["3层", "三层", "3 层"]], "source_fact": "museum-floors", "variant": 1}
+{"id": "q057", "category": "数字事实", "question": "博览馆三层万佛殿有多少尊小佛像？", "expected_groups": [["9999", "九千九百九十九"]], "source_fact": "museum-buddhas", "variant": 1}
+{"id": "q058", "category": "数字事实", "question": "灵山梵宫穹顶天象图有多高？", "expected_groups": [["28米", "28 米"]], "source_fact": "fan-dome", "variant": 1}
+{"id": "q059", "category": "数字事实", "question": "梵宫穹顶天象图有多少尊飞天？", "expected_groups": [["148"]], "source_fact": "fan-apsaras", "variant": 1}
+{"id": "q060", "category": "运营信息", "question": "梵宫《吉祥颂》每天几点演出？", "expected_groups": [["10:35", "10点35"], ["11:30", "11点30"], ["14:00", "14点"], ["16:00", "16点"]], "source_fact": "fan-show-times", "variant": 1}
+{"id": "q061", "category": "运营信息", "question": "《吉祥颂》演出多长时间？", "expected_groups": [["20分钟", "20 分钟"]], "source_fact": "fan-show-duration", "variant": 1}
+{"id": "q062", "category": "数字事实", "question": "五印坛城占地面积约多少？", "expected_groups": [["5000平方米", "5000 平方米"]], "source_fact": "mandala-area", "variant": 1}
+{"id": "q063", "category": "数字事实", "question": "五印坛城壁画总面积多少？", "expected_groups": [["1500平方米", "1500 平方米"]], "source_fact": "mandala-murals", "variant": 1}
+{"id": "q064", "category": "历史文化", "question": "曼飞龙塔由几座塔组成？", "expected_groups": [["九塔", "9塔", "9座", "九座"]], "source_fact": "manfeilong-towers", "variant": 1}
+{"id": "q065", "category": "数字事实", "question": "百子戏弥勒青铜群雕总重多少？", "expected_groups": [["9吨", "9 吨"]], "source_fact": "baizi-weight", "variant": 1}
+{"id": "q066", "category": "运营信息", "question": "灵山胜境成人票多少钱？", "expected_groups": [["210元", "210 元"]], "source_fact": "ticket-adult", "variant": 1}
+{"id": "q067", "category": "运营信息", "question": "灵山胜境半价票多少钱？", "expected_groups": [["105元", "105 元"]], "source_fact": "ticket-half", "variant": 1}
+{"id": "q068", "category": "运营信息", "question": "门票加观光车的网购联票多少钱？", "expected_groups": [["225元", "225 元"]], "source_fact": "ticket-combo", "variant": 1}
+{"id": "q069", "category": "运营信息", "question": "景区观光车单独购票多少钱？", "expected_groups": [["40元", "40 元"]], "source_fact": "shuttle-price", "variant": 1}
+{"id": "q070", "category": "运营信息", "question": "梵宫素斋自助多少钱一位？", "expected_groups": [["50元", "50 元"]], "source_fact": "buffet-price", "variant": 1}
+{"id": "q071", "category": "运营信息", "question": "景区素面套餐多少钱？", "expected_groups": [["35元", "35 元"]], "source_fact": "noodle-price", "variant": 1}
+{"id": "q072", "category": "运营信息", "question": "景区导游讲解服务多少钱起？", "expected_groups": [["300元", "300 元"]], "source_fact": "guide-price", "variant": 1}
+{"id": "q073", "category": "运营信息", "question": "哪些人可以免票游览灵山胜境？", "expected_groups": [["6周岁", "六周岁", "1.4米", "儿童"], ["70周岁", "七十周岁", "老人"]], "source_fact": "free-ticket", "variant": 1}
+{"id": "q074", "category": "运营信息", "question": "拈花湾禅意小镇正常开放时间是什么？", "expected_groups": [["9:00", "9点"], ["21:30", "21点30"]], "source_fact": "nianhua-hours", "variant": 1}
+{"id": "q075", "category": "运营信息", "question": "拈花湾冬季闭园时间是什么时候？", "expected_groups": [["20:30", "20点30"]], "source_fact": "nianhua-winter", "variant": 1}
+{"id": "q076", "category": "数字事实", "question": "拈花广场占地约多少平方米？", "expected_groups": [["8000平方米", "8000 平方米"]], "source_fact": "nianhua-square", "variant": 1}
+{"id": "q077", "category": "数字事实", "question": "拈花广场中央雕塑高多少米？", "expected_groups": [["12米", "12 米"]], "source_fact": "nianhua-sculpture", "variant": 1}
+{"id": "q078", "category": "运营信息", "question": "拈花湾开园仪式每天几点举行？", "expected_groups": [["9:30", "9点30"]], "source_fact": "nianhua-opening", "variant": 1}
+{"id": "q079", "category": "数字事实", "question": "梵天花海总占地约多少平方米？", "expected_groups": [["30000平方米", "3万平方米", "30000 平方米"]], "source_fact": "flower-sea-area", "variant": 1}
+{"id": "q080", "category": "数字事实", "question": "梵天花海木栈道总长约多少米？", "expected_groups": [["1500米", "1500 米"]], "source_fact": "flower-sea-boardwalk", "variant": 1}
+{"id": "q081", "category": "数字事实", "question": "香月花街总长约多少米？", "expected_groups": [["800米", "800 米"]], "source_fact": "xiangyue-street", "variant": 1}
+{"id": "q082", "category": "运营信息", "question": "香月花街商铺一般几点营业？", "expected_groups": [["9:30", "9点30"], ["21:00", "21点"]], "source_fact": "xiangyue-shops", "variant": 1}
+{"id": "q083", "category": "数字事实", "question": "拈花堂占地约多少平方米？", "expected_groups": [["1200平方米", "1200 平方米"]], "source_fact": "nianhua-hall", "variant": 1}
+{"id": "q084", "category": "运营信息", "question": "拈花堂禅意讲座每天几点开始？", "expected_groups": [["10:30", "10点30"], ["15:30", "15点30"]], "source_fact": "nianhua-lectures", "variant": 1}
+{"id": "q085", "category": "数字事实", "question": "五灯湖湖面面积约多少平方米？", "expected_groups": [["5000平方米", "5000 平方米"]], "source_fact": "five-lamps-lake", "variant": 1}
+{"id": "q086", "category": "运营信息", "question": "五灯湖《禅行》灯光秀每天几点演出？", "expected_groups": [["19:00", "19点"], ["20:00", "20点"]], "source_fact": "five-lamps-show", "variant": 1}
+{"id": "q087", "category": "运营信息", "question": "五灯湖灯光秀每场多长时间？", "expected_groups": [["30分钟", "30 分钟"]], "source_fact": "five-lamps-duration", "variant": 1}
+{"id": "q088", "category": "数字事实", "question": "鹿鸣谷占地约多少平方米？", "expected_groups": [["20000平方米", "2万平方米", "20000 平方米"]], "source_fact": "deer-valley", "variant": 1}
+{"id": "q089", "category": "数字事实", "question": "灵山胜境占地面积约多少平方米？", "expected_groups": [["30万平方米", "300000平方米", "30万"]], "source_fact": "scenic-area", "variant": 1}
+{"id": "q090", "category": "景点事实", "question": "灵山胜境是国家几A级旅游景区？", "expected_groups": [["5A", "AAAAA", "五A"]], "source_fact": "scenic-level", "variant": 1}
+{"id": "q091", "category": "历史文化", "question": "灵山胜境是世界佛教论坛的什么场所？", "expected_groups": [["永久会址", "永久"]], "source_fact": "world-forum", "variant": 1}
+{"id": "q092", "category": "历史文化", "question": "灵山胜境的佛教历史可追溯到多少年前？", "expected_groups": [["1300", "一千三百"]], "source_fact": "history-years", "variant": 1}
+{"id": "q093", "category": "历史文化", "question": "灵山大佛工程哪一年奠基？", "expected_groups": [["1994"]], "source_fact": "foundation-year", "variant": 1}
+{"id": "q094", "category": "历史文化", "question": "灵山大佛哪一天落成开光？", "expected_groups": [["1997年11月15日", "1997-11-15", "1997"]], "source_fact": "opening-date", "variant": 1}
+{"id": "q095", "category": "历史文化", "question": "灵山梵宫哪一年正式开放？", "expected_groups": [["2009年1月1日", "2009"]], "source_fact": "fan-open", "variant": 1}
+{"id": "q096", "category": "历史文化", "question": "“五方五佛”理念由谁提出？", "expected_groups": [["赵朴初"]], "source_fact": "five-direction", "variant": 1}
+{"id": "q097", "category": "历史文化", "question": "“小灵山”之名与哪位法师有关？", "expected_groups": [["玄奘"]], "source_fact": "xuanzang", "variant": 1}
+{"id": "q098", "category": "历史文化", "question": "灵山梵宫被誉为什么？", "expected_groups": [["佛教艺术的卢浮宫", "卢浮宫"]], "source_fact": "fan-louvre", "variant": 1}
+{"id": "q099", "category": "历史文化", "question": "五印坛城壁画由哪三部分组成？", "expected_groups": [["中央曼茶罗"], ["金刚界曼茶罗"], ["胎藏界曼茶罗"]], "source_fact": "three-mandalas", "variant": 1}
+{"id": "q100", "category": "游览建议", "question": "灵山胜境最适合什么季节游览？", "expected_groups": [["春", "3-5月", "3月", "5月"], ["秋", "9-11月", "9月", "11月"]], "source_fact": "best-season", "variant": 1}

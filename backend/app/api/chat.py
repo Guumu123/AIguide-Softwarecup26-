@@ -14,7 +14,7 @@ async def chat(request: ChatRequest):
     context_docs = rag_service.retrieve(request.message, k=3)
 
     # 2. LLM: 导游问答 + 文本情感分析
-    llm_response = llm_service.chat_with_sentiment(request.message, context=context_docs)
+    llm_response = await llm_service.chat_with_sentiment(request.message, context=context_docs)
     answer = llm_response['answer']
     text_emo = llm_response['sentiment']
     confidence = llm_response['confidence']
@@ -23,7 +23,7 @@ async def chat(request: ChatRequest):
     final_emotion_data = emotion_service.get_fused_emotion('neutral', text_emo, confidence)
 
     # 4. QwenTTS语音合成
-    audio_url = tts_service.synthesize(answer, emotion=final_emotion_data['emotion'])
+    audio_url = await tts_service.synthesize(answer, emotion=final_emotion_data['emotion'])
 
     return {
         'text': answer,
@@ -44,7 +44,7 @@ async def chat_stream(request: ChatRequest):
         yield f"data: {json.dumps({'type': 'searching', 'context_count': len(context_docs)}, ensure_ascii=False)}\n\n"
 
         # 2. LLM问答
-        llm_response = llm_service.chat_with_sentiment(request.message, context=context_docs)
+        llm_response = await llm_service.chat_with_sentiment(request.message, context=context_docs)
         answer = llm_response['answer']
         text_emo = llm_response['sentiment']
         confidence = llm_response['confidence']
@@ -60,7 +60,7 @@ async def chat_stream(request: ChatRequest):
         yield f"data: {json.dumps({'type': 'emotion', 'emotion': final_emotion_data['emotion'], 'intensity': final_emotion_data['intensity']}, ensure_ascii=False)}\n\n"
 
         # 5. TTS音频URL
-        audio_url = tts_service.synthesize(answer, emotion=final_emotion_data['emotion'])
+        audio_url = await tts_service.synthesize(answer, emotion=final_emotion_data['emotion'])
         yield f"data: {json.dumps({'type': 'audio', 'url': audio_url, 'emotion': final_emotion_data['emotion'], 'intensity': final_emotion_data['intensity']}, ensure_ascii=False)}\n\n"
 
         # 6. 结束信号

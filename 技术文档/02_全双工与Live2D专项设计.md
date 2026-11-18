@@ -1,0 +1,667 @@
+# 02 全双工与Live2D专项设计 v4.3
+
+> **v5.0 决策覆盖（2026-11-18）**
+>
+> 本文的 Flutter、Android Native、`AudioRecord`/`AudioTrack` 与 Cubism Native 章节只保留为移动端后续演进参考，不再是本期实现基线。当前采用 **Web/PWA + Web Audio + PixiJS Live2D**，见 [`guide-pwa/`](../guide-pwa/README.md) 与 [`00_cleanroom_architecture.md`](../guide-pwa/docs/00_cleanroom_architecture.md)。当前 P0 是“显式按键打断 + 录音 WAV + Qwen3-Omni 两阶段回答”，自动持续 VAD 属于 P1。
+
+> 目标：把现有“文档型 RAG + 半双工录音上传 + 文档中的 Live2D”改造成可演示、可验收的“主流向量化知识库 + 可打断全双工 + 端侧 Live2D 数字人”。
+>
+> 约束：Excel 只是原始数据格式；知识库优先使用 Dify/RAGFlow 等主流向量化平台；数字人使用 Live2D；用户可在数字人播报时插话。
+>
+> 硬件假设：32 GB 内存 + RTX 4060 Laptop 8 GB 显存；硬件不同只调整本地模型档位。
+>
+> **2026-11-18 修订**：知识库部分以 `01_目标架构与开源技术栈选型.md` 为准。Excel 仅作为原始数据格式，优先接入 Dify/RAGFlow 等主流向量化知识库；本文第 3.5–3.7 节的自建 `kb_release`/`kb_item` 发布系统降级为“平台能力不足时”的可选方案。
+>
+> **实现方式**：本文保留全双工、Live2D、接口和验收细节，不作为“从零搭建”的计划；实际落地优先复用 Open-LLM-VTuber、Qwen3-Omni、Dify、FunASR、CosyVoice2 等开源项目或 API，项目组合与选型见 [`01_目标架构与开源技术栈选型.md`](01_目标架构与开源技术栈选型.md)。
+>
+> **v4.2 范围确认（2026-11-18）**：
+> - 核心多模态模型明确为 **Qwen3-Omni**，负责音频理解、对话决策和语音生成；FunASR + Qwen3 文本 + CosyVoice2 级联作为降级。
+> - 数字人本期只使用**开源 Live2D 皮套**，不做服装/换装系统。
+> - 本期**不做 GPS/室内定位**。
+> - 管理后台页面、接口、数据表和统计口径见 [`04_管理后台详细设计.md`](04_管理后台详细设计.md)。
+>
+> **v4.3 修订（2026-11-18）**：
+> - 游客端 `/avatar/config` 改为只读，形象写入统一走管理端接口。
+> - 明确现有 `conversations` 需迁移为 `conversation_session` / `conversation_turn`，不再在单表上叠加全双工字段。
+> - 验收补充连续对话稳定性、断线重连和异常提示。
+
+---
+
+## 0. 结论先行
+
+| 决策 | 结论 | 理由 |
+|---|---|---|
+| Excel 如何进入知识库 | Excel 只是原始格式，优先上传 Dify/RAGFlow 完成解析、分块和向量化 | 保留运营表格工作流，不把精力花在自建知识库基础设施 |
+| 是否继续用 ChromaDB + LangChain | 不继续用 | 知识规模小，独立向量库和框架抽象增加部署与排障成本 |
+| 全双工怎么做 | **Qwen3-Omni 实时语音主链路 + 可打断全双工** | 直接满足多模态模型要求；级联链路作为可控降级 |
+| 语音链路 | 持续收音 → VAD → Qwen3-Omni（音频理解/对话/语音）→ Agent/知识库工具 → 音频分片播放 | 多模态主链路成立，插话时可取消当前生成 |
+| Live2D 放在哪里 | 渲染、音频播放和口型驱动全部放在浏览器：PixiJS + `pixi-live2d-display` | Web/PWA 可直接交付桌面与手机，不依赖 Flutter 桥接 |
+| 口型怎么驱动 | 优先 viseme/音素时间戳；无时间戳时退回音频包络特征 | 音量只能让嘴“动”，viseme 才能让嘴“像在说话” |
+| 模型接入 | **Qwen3-Omni 为主**，Qwen3 文本 + FunASR + CosyVoice2 为降级 | DashScope OpenAI 兼容 Chat Completions；音频输入用 `input_audio`，输出按流式 PCM 适配 |
+| 数字人形象 | **只用开源 Live2D 皮套** | 课设不投入服装建模；管理端只配置皮套、音色、讲解风格 |
+| 是否必须 GPU 云 | 不需要 | 8 GB 显存可跑 8B 级量化模型；实时性优先时用云端 API |
+
+一句话方案：
+
+> Excel/DOCX 上传到 Dify/RAGFlow，FastAPI 做会话编排，浏览器完成录音、PCM 播放和 Live2D 渲染，Qwen3-Omni 提供多模态核心能力。
+
+---
+
+## 1. 现状审计
+
+### 1.1 可以保留
+
+- Flutter 游客端、Vue 3 管理端、FastAPI 后端骨架。
+- PostgreSQL、Redis、Alembic、Docker 的基础选型。
+- 管理端的知识库、数字人、报告、大屏页面入口。
+- Live2D 参数体系与情感表情方向。
+
+### 1.2 必须改
+
+| 现状 | 位置 | 问题 | 处理 |
+|---|---|---|---|
+| 语音录完整段再上传 | `backend/app/api/voice.py` | 不能边说边识别、不能插话 | 改为 WebSocket/WebRTC 持续音频流 |
+| `speech_to_text` + 长按说话 | `flutter/lib/providers/chat_provider.dart` | 无 PCM、无 partial、无统一 VAD | 改为端侧 PCM 采集 + VAD，或 WebRTC 音轨 |
+| 先等完整回答再按 3 字切片 | `backend/app/api/chat.py` | 假流式，首字延迟不下降 | 真实 token 流 + 句子级 TTS |
+| RAG 是关键词查内置列表 | `backend/app/services/ai_services.py` | 与真实知识库无关，无法召回/引用 | 接入 Dify/RAGFlow 检索 |
+| RAG 服务是占位 | `AI/src/services/rag_service.py` | Embedder、Chroma 都是 Mock | 删除占位链路，统一到后端知识库服务 |
+| Excel 只导入行为数据 | `backend/scripts/import_data.py` | 没有知识库上传与索引 | 管理端上传到 Dify/RAGFlow |
+| Live2D 尚未落地 | 现有 Flutter 工程 | 没有真实 PlatformView、音频引擎和口型代码 | 新增 Native 渲染与音频引擎 |
+| 纯文本 Qwen2.5 冒充多模态 | `backend/app/services/ai_services.py` | 无法支撑端到端语音，也不满足赛题多模态模型要求 | 核心改为 **Qwen3-Omni**，级联链路只作降级 |
+
+---
+
+## 2. 目标架构
+
+```text
+Flutter 游客端
+  ├─ 对话/路线/设置 UI
+  ├─ SessionClient：WebSocket 或 WebRTC 控制通道
+  └─ Android Native
+      ├─ AudioRecord：16 kHz / 16 bit / 单声道 PCM
+      ├─ AudioTrack：低延迟播放下行 PCM/Opus
+      ├─ AEC/NS/AGC：回声消除、降噪、自动增益
+      ├─ VAD：快速检测“用户开始说话”
+      └─ Live2D：Cubism SDK + 口型/表情/Idle/物理
+                 │ 二进制音频 + JSON 事件
+FastAPI 实时会话网关
+  ├─ Session / TurnManager：会话、轮次、打断、取消
+  ├─ Multimodal Core：Qwen3-Omni（音频理解 + 对话 + 语音生成）
+  ├─ Fallback：FunASR + Qwen3 文本 + CosyVoice2
+  ├─ Agent Orchestrator
+  │   ├─ 意图路由：事实问答 / FAQ / 路线 / 闲聊 / 兜底
+  │   ├─ 工具：实体链接、字段查询、知识检索、路线规划
+  │   └─ LLM Gateway：Qwen3-Omni / Qwen3 文本，本地/云端可切
+  └─ Viseme / Emotion：与音频分片对齐
+                 │
+Dify / RAGFlow + PostgreSQL + Redis
+  ├─ Excel/DOCX/CSV 上传 → 分块 → Embedding → 向量检索
+  ├─ 会话、情感、路线、形象配置、报告
+  └─ 检索引用与业务元数据
+```
+
+关键原则：
+
+1. Excel 只是入口格式，不是运行时直接读取的文件。
+2. 实时音频不要走普通 HTTP。
+3. Live2D 不要服务端渲染。
+4. 模型不要写死在业务代码里。
+
+---
+
+## 3. 知识库（Excel 作为入口格式）
+
+> 本节保留“自建行级知识库”的详细方案，但它只在 Dify/RAGFlow 无法满足格式解析、过滤或引用要求时使用。默认实施路径见 `01_目标架构与开源技术栈选型.md`：Excel/CSV 直接上传平台，由平台完成分块、Embedding 和向量检索。
+
+### 3.1 总体流程
+
+```text
+Excel 工作簿
+  → 原始行快照 staging
+  → 字段校验与标准化
+  → 行级知识卡片
+  → 结构化字段 + 检索文本 + 向量
+  → 发布版本 release
+  → 线上只读当前发布版本
+```
+
+这样能做到：
+
+- 同一份表重复上传不产生重复数据；
+- 只重新嵌入发生变化的行；
+- 发布前能看到差异和错误；
+- 出问题可回滚；
+- 每条回答可追溯到工作表、行号和 `record_id`。
+
+### 3.2 推荐工作簿结构
+
+| Sheet | 用途 | 关键列 |
+|---|---|---|
+| `景点` | 景点事实、介绍、讲解素材 | `record_id`, `name`, `aliases`, `category`, `location`, `facts`, `summary`, `detail`, `highlights`, `performance`, `tags` |
+| `FAQ` | 高频问题与标准答案 | `faq_id`, `question`, `answer`, `aliases`, `attraction_id`, `category`, `priority` |
+| `讲解词` | 不同人群/风格的讲解稿 | `script_id`, `attraction_id`, `style`, `audience`, `content`, `tags` |
+| `路线规则` | 兴趣与景点组合规则 | `rule_id`, `interest`, `attraction_ids`, `duration`, `notes` |
+| `字典` | 别名、单位、分类映射 | `dict_type`, `key`, `value`, `remark` |
+
+如果现有表不方便拆 Sheet，最小可用结构：
+
+| 列 | 必填 | 说明 |
+|---|---|---|
+| `id` | 是 | 全局唯一，如 `LS-ATTR-006` |
+| `type` | 是 | `attraction` / `faq` / `script` / `route_rule` |
+| `name` | 是 | 景点名、问题主题或规则名 |
+| `aliases` | 否 | 别名，多个用 `|` 分隔 |
+| `content` | 是 | 该行最重要的文本内容 |
+| `facts` | 否 | `key:value` 或 JSON，如 `{"height":"88米"}` |
+| `metadata` | 否 | 景区、分类、标签、来源、版本 |
+| `enabled` | 是 | `true/false`，用于下架而不是删除 |
+
+高度、票价、开放时间、表演场次等高频事实，尽量放独立字段或 `facts` 键值，不要只埋在长文本里。事实问答的准确率主要靠字段直查，不靠向量相似度。
+
+### 3.3 行级知识卡片
+
+不要把整张表拼成一个大字符串。每一行编译成一个知识卡片：
+
+```json
+{
+  "record_id": "LS-ATTR-006",
+  "record_type": "attraction",
+  "name": "九龙灌浴",
+  "aliases": ["九龙灌浴", "九龙吐水"],
+  "scenic_area": "灵山胜境",
+  "category": "动态景观",
+  "search_text": "九龙灌浴；动态景观；灵山胜境；表演时间；佛祖诞生",
+  "facts": {
+    "performance_times": ["10:00", "11:30", "13:00", "14:45", "16:40"],
+    "duration_minutes": 20
+  },
+  "content": "九龙灌浴是灵山胜境的标志性动态景观……",
+  "source": {"file": "灵山胜境知识库.xlsx", "sheet": "景点", "row": 7}
+}
+```
+
+`search_text` 只用于召回；回答时使用结构化 `facts` 和 `content`，避免表头、空列、备注混进上下文。
+
+### 3.4 解析与校验
+
+建议用 `openpyxl` 读原始单元格，`pandas` 只做批量分析：
+
+- 合并单元格按业务规则向下填充；
+- 公式优先读缓存值，读不到标记“未计算”；
+- 隐藏 Sheet 默认不导入，管理端明确提示；
+- 统一全角/半角、空白、换行、单位；
+- 日期、数字、价格保留原始值和标准化值；
+- 识别空行、重复 `record_id`、重复别名、断开的 `attraction_id`；
+- 长文本按段落/标题切分，保留 `parent_id`，不要从句子中间硬切。
+
+发布阻断项：必填为空、ID 重复、别名冲突、FAQ 引用不存在、价格/时间/高度无法解析、表头缺失。
+
+### 3.5 存储模型
+
+```sql
+CREATE TABLE kb_release (
+    id              BIGSERIAL PRIMARY KEY,
+    scenic_area     VARCHAR(64) NOT NULL,
+    source_file     VARCHAR(255) NOT NULL,
+    file_hash       CHAR(64) NOT NULL,
+    status          VARCHAR(16) NOT NULL,
+    published_at    TIMESTAMPTZ,
+    created_at      TIMESTAMPTZ DEFAULT NOW()
+);
+
+CREATE TABLE kb_item (
+    id              BIGSERIAL PRIMARY KEY,
+    release_id      BIGINT NOT NULL REFERENCES kb_release(id),
+    record_id       VARCHAR(64) NOT NULL,
+    record_type     VARCHAR(24) NOT NULL,
+    name            VARCHAR(200) NOT NULL,
+    aliases         TEXT[],
+    scenic_area     VARCHAR(64),
+    category        VARCHAR(64),
+    search_text     TEXT NOT NULL,
+    content         TEXT,
+    facts           JSONB DEFAULT '{}'::jsonb,
+    metadata        JSONB DEFAULT '{}'::jsonb,
+    source_sheet    VARCHAR(64),
+    source_row      INTEGER,
+    row_hash        CHAR(64) NOT NULL,
+    embedding       VECTOR(1024),
+    search_tsv      TSVECTOR,
+    enabled         BOOLEAN DEFAULT TRUE,
+    UNIQUE (release_id, record_id)
+);
+
+CREATE INDEX kb_item_embedding_idx
+    ON kb_item USING hnsw (embedding vector_cosine_ops);
+
+CREATE INDEX kb_item_search_tsv_idx
+    ON kb_item USING gin (search_tsv);
+```
+
+说明：
+
+- `embedding` 维度按最终嵌入模型决定；BGE-M3、Qwen3-Embedding-0.6B 通常为 1024 维。
+- 中文全文检索可装 `pg_jieba`/`zhparser`；不允许扩展时用“别名精确匹配 + trigram + 向量召回”兜底。
+- 线上只查最新 `published` release；staging 用于预览和对比。
+
+### 3.6 混合检索
+
+```text
+1. 实体链接：景点名/别名/record_id
+2. 精确字段：票价、开放时间、高度、表演场次
+3. FAQ：标准问法精确/高相似匹配
+4. 关键词/全文：别名、分类、标签、trigram
+5. 向量召回：语义补充
+6. 重排：reranker 或规则分
+7. 上下文组装：只放 Top 3–5 条知识卡片
+```
+
+| 问题类型 | 首选路径 | 是否调用 LLM |
+|---|---|---|
+| 大佛多高/门票多少/几点表演 | 实体链接 + `facts` 直查 + 模板回答 | 可选，仅润色 |
+| 九龙灌浴有什么故事 | 实体链接 + `content` + 向量补充 | 是 |
+| 附近有什么吃的 | FAQ + 分类过滤 + 向量召回 | 是 |
+| 我带孩子怎么玩 | 路线工具 + 标签 + 规则 | 是，路线由工具返回结构化结果 |
+| 知识库没有 | 明确“暂无资料”，引导人工服务 | 否 |
+
+准确率策略：数字题不要交给模型自由生成。先查出 `height=88米`，再让模型组织语言；回答必须带 `record_id`，前端可展示来源。
+
+### 3.7 生命周期
+
+管理后台四个动作：
+
+1. 上传/替换 Excel：计算文件哈希，创建 staging release。
+2. 预览与校验：显示新增、修改、删除、错误行。
+3. 发布：只对 `row_hash` 变化的行重新嵌入，切换 active release。
+4. 回滚：把 active release 指回上一个已发布版本。
+
+---
+
+## 4. 全双工对话
+
+### 4.1 定义
+
+本项目需要的全双工是：
+
+- 麦克风持续采集，不需要按住按钮；
+- 数字人播报时，系统仍在听；
+- 用户一插话，数字人能在数百毫秒内停止播报；
+- 当前回答、TTS、音频播放都能被取消；
+- 新问题不会被旧回答的尾音或旧上下文污染。
+
+| 路线 | 工作方式 | 优点 | 代价 |
+|---|---|---|---|
+| A. Qwen3-Omni + 打断 | 音频直接进 Qwen3-Omni，模型输出文本/语音；知识库通过工具调用补充 | 满足多模态模型要求，保留语气，延迟低 | 工具调用与 RAG 可控性依赖 API 能力 |
+| B. 级联降级 | ASR → Agent/RAG → Qwen3 文本 → TTS，持续收音，插话时取消 | 知识库可控、可溯源、易调试、可离线降级 | 不是单一多模态模型，首包约 1–2 秒 |
+
+推荐默认 A，B 只在 Qwen3-Omni 不可用、网络不稳定或工具调用异常时启用。景区问答的事实准确性是硬指标，A 路线同样要把“查知识库”做成强约束工具，不能只靠模型自由生成。
+
+### 4.2 推荐链路
+
+```text
+麦克风持续采集
+  → 20 ms PCM 分片
+  → 端侧 VAD 检测 speech_start
+  → endpoint 检测（静音 300–500 ms）
+  → Qwen3-Omni：音频理解 + 对话决策
+  → Agent：实体链接 + 知识检索 + 工具调用
+  → Qwen3-Omni：回答文本与语音生成
+  → 音频分片 + viseme/emotion 事件
+  → 端侧 AudioTrack 播放
+  → Live2D 用同一份音频/viseme 驱动口型
+```
+
+并行优化：
+
+- 端侧 VAD 一到，就开始实体链接和候选检索；
+- Qwen3-Omni 第一段音频生成完就播放，不等整段合成；
+- 知识库工具返回后，事实字段优先于模型自由生成；
+- 播放期间继续收音和 VAD。
+
+### 4.3 会话事件协议
+
+WebSocket 使用“二进制音频帧 + JSON 控制帧”：
+
+```json
+{
+  "type": "audio.chunk",
+  "session_id": "s_123",
+  "turn_id": "t_7",
+  "seq": 42,
+  "codec": "pcm_s16le",
+  "sample_rate": 16000,
+  "channels": 1
+}
+```
+
+| 事件 | 方向 | 作用 |
+|---|---|---|
+| `session.start` | 客户端 → 服务端 | 建立会话，携带用户/景区/形象配置 |
+| `audio.chunk` | 双向 | 二进制音频帧 |
+| `vad.speech_start` | 客户端 → 服务端 | 用户开始说话，触发打断判断 |
+| `vad.speech_end` | 客户端 → 服务端 | 用户停顿，触发 endpoint |
+| `asr.partial` | 服务端 → 客户端 | 中间识别结果，可用于字幕/预检索 |
+| `asr.final` | 服务端 → 客户端 | 最终识别结果 |
+| `turn.commit` | 服务端 → 客户端 | 确认开始回答 |
+| `assistant.text.delta` | 服务端 → 客户端 | 文本增量 |
+| `assistant.audio.chunk` | 服务端 → 客户端 | 音频增量 |
+| `assistant.viseme` | 服务端 → 客户端 | 口型时间线 |
+| `assistant.emotion` | 服务端 → 客户端 | 情感/表情参数 |
+| `turn.cancel` | 双向 | 客户端停止播放，服务端取消任务 |
+| `error` | 服务端 → 客户端 | 可恢复错误与降级提示 |
+| `session.end` | 双向 | 结束会话 |
+
+所有事件必须带 `session_id`、`turn_id`、`seq`。服务端只接受当前 `turn_id` 的音频，旧轮迟到分片直接丢弃。`asr.partial`/`asr.final` 只在级联降级链路出现；Qwen3-Omni 主链路用 `assistant.text.delta` 同步字幕。
+
+### 4.4 打断与取消
+
+```text
+用户开始说话
+  → 客户端 VAD 检测到 speech_start
+  → 客户端立即把播放音量降到 0 / 停止 AudioTrack
+  → 发送 turn.cancel（reason=user_barge_in）
+  → 服务端取消当前 Qwen3-Omni 生成、TTS 和检索任务
+  → 服务端丢弃当前 turn 的后续音频分片
+  → 新建 turn，开始接收用户新语音
+```
+
+约束：
+
+- 取消必须幂等；
+- 旧 `turn_id` 的所有事件都不能再影响 UI；
+- Qwen3-Omni / TTS 供应商请求要能中断，不能只“逻辑取消”但继续计费；
+- 客户端 100–200 ms 淡出，避免爆音；
+- “嗯/对”这类 backchannel 不触发完整打断，用最短语音时长和能量阈值过滤。
+
+### 4.5 回声消除
+
+外放播报时麦克风继续收音，必须做 AEC：
+
+- Android 使用 `VOICE_COMMUNICATION` 音频源；
+- 启用 `AcousticEchoCanceler`、`NoiseSuppressor`、`AutomaticGainControl`；
+- 或直接使用 WebRTC 音频处理链（`flutter_webrtc` / LiveKit）；
+- 演示优先外放 + AEC，耳机兜底；
+- 验收时音量 70%，确认数字人不会把自己的尾音识别成用户输入。
+
+### 4.6 传输选型
+
+| 场景 | 推荐 | 说明 |
+|---|---|---|
+| 局域网/单机演示 | WebSocket + PCM/Opus | 简单、可控、方便调试；20 ms 一帧 |
+| 公网/4G/多人 | WebRTC（LiveKit 或等价方案） | jitter buffer、NACK、AEC、NAT 穿透 |
+| 文本问答/后台 | 普通 HTTP / SSE | 不需要实时音频 |
+
+建议先做 WebSocket MVP，但把传输层抽象成 `AudioTransport`，后续切换 WebRTC 不改 Agent 和知识库代码。
+
+### 4.7 延迟预算
+
+以“用户说完 → 第一段数字人音频开始播放”为口径：
+
+| 阶段 | 目标 |
+|---|---|
+| 端侧 VAD + endpoint | 300–500 ms |
+| Qwen3-Omni 首段音频 | 500–1200 ms |
+| 实体链接 + 检索（并行） | 50–150 ms |
+| 网络 + 播放启动 | 50–150 ms |
+| 合计 | 约 0.9–2.0 s |
+
+目标应是首包 P50 < 2 s、P95 < 3 s，而不是“4.9 秒刚好小于 5 秒”。
+
+级联降级链路的预算是：VAD/endpoint 300–500 ms + ASR 150–300 ms + 检索 50–150 ms + LLM 首 token 300–800 ms + TTS 首包 200–500 ms + 播放启动 50–150 ms，合计约 1.0–2.3 s。
+
+---
+
+## 5. Live2D
+
+### 5.1 渲染位置
+
+Android Native 层负责：
+
+- Cubism SDK 模型加载与 OpenGL 渲染；
+- 音频播放（AudioTrack/低延迟输出）；
+- 口型参数计算；
+- 表情插值；
+- 呼吸、眨眼、头部微动、物理飘动；
+- 与 Flutter 的少量控制通道。
+
+Flutter 只负责：
+
+- 页面布局、对话框、路线卡片；
+- 发送 `loadModel`、`setEmotion`、`startSpeak`、`stopSpeak`；
+- 接收 `avatarState`、`speakProgress` 等低频状态。
+
+不要每帧通过 MethodChannel 传 `ParamMouthOpenY`。高频参数应在 Native 内部由音频线程/渲染线程直接消费。
+
+### 5.2 口型同步三级方案
+
+| 优先级 | 方案 | 适用条件 | 效果 |
+|---|---|---|---|
+| 1 | Qwen3-Omni/TTS 返回音素/viseme 时间戳，Native 按时间线驱动 | 模型支持时间戳 | 最自然，推荐 |
+| 2 | 服务端用回答文本 + 音频做轻量对齐，生成 viseme 时间线 | 模型不返回时间戳 | 较好，需额外对齐步骤 |
+| 3 | 端侧实时音频包络 + 频谱特征 | 兜底 | 嘴会动，但无法准确区分 a/i/u/e/o |
+
+如果模型支持 `ParamMouthA/I/U/E/O`，直接映射五类口型；如果只有 `ParamMouthOpenY` + `ParamMouthForm`：
+
+- `ParamMouthOpenY`：由音频能量/viseme 的开合度驱动；
+- `ParamMouthForm`：由 viseme 类别映射（圆嘴/咧嘴/中性）；
+- 两者都做 30–60 ms 平滑，避免抖动。
+
+### 5.3 情感与表情
+
+情感事件不要只传一个字符串：
+
+```json
+{
+  "emotion": "happy",
+  "intensity": 0.8,
+  "duration_ms": 1200,
+  "source": "text+voice"
+}
+```
+
+Native 层用 300–500 ms Lerp 过渡到目标表情；播报结束回到 `neutral` 或 idle。不要把情感标签直接等同于“换一张贴图”。
+
+### 5.4 模型与授权
+
+模型至少要具备：
+
+- `ParamMouthOpenY`；
+- `ParamMouthForm` 或五元口型参数；
+- `ParamEyeLOpen` / `ParamEyeROpen`；
+- `ParamBrowLY` / `ParamBrowRY`；
+- `ParamAngleX` / `ParamAngleY`；
+- `ParamBreath`；
+- 可选：头发/衣服物理。
+
+**本期范围**：只使用开源 Live2D 皮套，不建设服装/换装系统。管理端只保存皮套资源标识、预览图、音色和讲解风格；皮套自带的头发/衣服物理可以作为模型效果保留，但不做换装配置。
+
+交付前检查 `model3.json` 参数 ID，不要假设所有模型都叫同一套名字。Cubism SDK 和样例模型不是同一套授权；仓库代码开源不等于模型可商用。
+
+---
+
+## 6. 技术栈取舍
+
+| 层 | 保留 | 替换/新增 | 删除 | 原因 |
+|---|---|---|---|---|
+| 游客端 | Flutter、Dio、Provider | `record`/WebRTC 音频、WebSocket、Native Live2D | `speech_to_text` 长按流程、`audioplayers` 整段 URL 播放 | 需要 PCM、VAD、打断、低延迟 |
+| 数字人 | Cubism SDK Native | Native AudioEngine + LipSync + ExpressionController | Flutter 每帧驱动参数 | 降低桥接抖动 |
+| 后端 | FastAPI、Pydantic、SQLAlchemy、Alembic | WebSocket 网关、TurnManager、Agent Orchestrator | 伪流式 `/chat/stream` | 真实流式与可取消 |
+| 知识库 | PostgreSQL、Redis | Dify/RAGFlow；`openpyxl`/pgvector 仅作备选 | ChromaDB、LangChain 占位链路 | 用平台标准能力，少造轮子 |
+| ASR | FunASR | 流式 Paraformer / 云端流式 ASR | 整段文件上传 | 支持 partial 与 endpoint |
+| 多模态核心 | Qwen3-Omni | 原生音频协议适配，云端/本地可切 | 纯文本 LLM 充当多模态 | 满足赛题多模态模型要求 |
+| 文本降级 | Qwen3 系列 | 云端/本地可切 | 写死 `qwen2.5-14b-instruct` | 工具编排与级联降级 |
+| TTS | 云端流式 TTS | CosyVoice2/IndexTTS2 作为离线备份 | 返回整段 MP3 URL | 首包与打断 |
+| 管理端 | Vue 3、Element Plus、ECharts | 文档上传、检索测试、引用查看 | 自建知识库发布/回滚系统 | 对齐赛题基本功能 |
+| 部署 | Docker、Nginx | 可选 LiveKit/coturn | 三套存储并列 | 降低排障成本 |
+
+### 6.1 模型档位
+
+| 档位 | 多模态/ASR | LLM | TTS | 适用 |
+|---|---|---|---|---|
+| 云端优先（推荐演示） | **Qwen3-Omni** | Qwen3-Omni | Qwen3-Omni 原生音频 | 低延迟、多模态、网络可靠 |
+| 本地优先（断网兜底） | FunASR CPU | Qwen3-8B Q4（GPU） | CosyVoice2/IndexTTS2（CPU 或分时 GPU） | 隐私、离线、成本低 |
+| 降级链路 | FunASR + Qwen3 文本 | Qwen3 文本 | CosyVoice2 | Qwen3-Omni 不可用时的可控链路 |
+
+8 GB 显存下不要让“8B LLM + 大 TTS + 大 ASR”同时常驻 GPU：
+
+- GPU 只常驻一个主模型；
+- CPU 承担 VAD、Embedding、Reranker、FunASR；
+- TTS 云端优先；本地 TTS 单独进程，必要时分时加载；
+- 如果 TTS 与主模型抢显存，优先保主模型。
+
+---
+
+## 7. 接口与数据
+
+### 7.1 实时会话
+
+```text
+WS /realtime
+```
+
+职责：音频上行/下行、ASR partial、turn 管理、打断、TTS 分片、viseme/emotion 事件。
+
+### 7.2 文本与知识库
+
+| 接口 | 方法 | 说明 |
+|---|---|---|
+| `/chat` | POST | 保留，文本问答；内部走同一 Agent |
+| `/chat/stream` | POST | 改为真实 token SSE，不再假切片 |
+| `/admin/kb/bindings` | GET/POST | 景区与 Dify/RAGFlow dataset 绑定 |
+| `/admin/kb/documents` | POST | 上传/更新知识文档 |
+| `/admin/kb/documents/{id}` | DELETE | 删除知识文档 |
+| `/admin/kb/retrieve` | POST | 检索测试/统一代理 |
+| `/admin/kb/datasets` | GET | 列出可用知识库 |
+| `/avatar/config` | GET | 游客端读取已发布的开源皮套、音色、讲解风格；写入走 `/admin/avatar/*` |
+| `/admin/*` | - | 管理后台接口见 `04_管理后台详细设计.md` |
+
+### 7.3 Agent 工具
+
+```text
+search_kb(query, dataset_id, top_k) -> [{content, score, source}]
+get_attraction(name) -> {name, category, tags, source}
+plan_route(profile, interests, duration) -> {route, highlights}
+```
+
+事实题优先走 `resolve_entity` + `lookup_fact`；开放题走 `search_kb`；路线走 `plan_route`。不要把“查票价”交给 LLM 自由发挥。
+
+### 7.4 会话记录补充字段
+
+现有 `conversations` 是“一问一答”表，不能直接支撑会话级打断、轮次追踪和大屏统计。目标结构应拆成 `conversation_session` 与 `conversation_turn`，并补充：
+
+- `session_id`、`turn_id`；
+- `asr_text`、`asr_confidence`；
+- `retrieved_record_ids`；
+- `llm_model`、`tts_voice`；
+- `first_audio_ms`、`total_ms`；
+- `interrupted`、`interrupt_reason`；
+- `error_code`、`fallback_path`。
+
+这些字段既能做体验分析，也能证明“全双工不是剪辑出来的”。
+
+---
+
+## 8. 落地顺序
+
+### P0：先让主链路成立
+
+| 顺序 | 任务 | 产出 | 预估 |
+|---|---|---|---|
+| 1 | 接入 Qwen3-Omni API | 音频输入 → 文本/语音输出可跑通 | 1–2 天 |
+| 2 | 部署 Dify/RAGFlow 并创建景区知识库 | 可上传文档的向量化知识库 | 0.5–1 天 |
+| 3 | Excel/CSV 上传、分块、Embedding 调通 | 可检索、可引用的知识库 | 1–2 天 |
+| 4 | 检索测试 + 事实题评测 | 票价/高度/时间等问题可追溯 | 1–2 天 |
+| 5 | 统一模型网关 + 级联降级 | Qwen3-Omni 不可用时自动切换 | 2–3 天 |
+| 6 | 持续收音 + VAD + 打断/取消 | 可演示“播报中插话” | 3–4 天 |
+| 7 | Native Live2D + 开源皮套 + 口型/表情 | 数字人可播报、可打断 | 4–6 天 |
+
+### P1：自然度与稳定性
+
+- viseme 时间戳/TTS 对齐；
+- AEC 参数调优与回声测试；
+- reranker；
+- 云端/本地自动降级；
+- 对话摘要与用户画像记忆；
+- 检索质量评测与引用展示。
+
+### P2：可选增强
+
+- WebRTC/LiveKit 公网部署；
+- 多套开源 Live2D 皮套切换（不含服装系统）；
+- 多景区工作簿；
+- 离线全本地演示包。
+
+---
+
+## 9. 验收标准
+
+### 9.1 知识库
+
+- [ ] Excel/CSV 可以上传并在 Dify/RAGFlow 中完成解析、分块和向量化；
+- [ ] 文档更新后能重新索引，不需要重建整套系统；
+- [ ] 知识库可按景区/文档类型过滤；
+- [ ] 每条回答能显示文档名、chunk 或引用片段；
+- [ ] 100 条景区事实问题准确率 ≥ 90%，数字类问题优先做到 100%。
+
+### 9.2 全双工
+
+- [ ] 核心语音链路明确使用 Qwen3-Omni，并能展示音频输入、回答文本和语音输出；
+- [ ] 不需要按住按钮即可连续对话；
+- [ ] 数字人播报时可以检测用户插话；
+- [ ] 插话后 300 ms 内停止旧音频；
+- [ ] 旧轮文本/音频/表情不会继续污染新轮；
+- [ ] 首音频 P50 < 2 s、P95 < 3 s；
+- [ ] 外放 70% 音量下不出现自问自答；
+- [ ] 网络断开后能提示并切文本/云端兜底。
+
+### 9.3 Live2D
+
+- [ ] 模型加载后呼吸、眨眼、Idle 正常；
+- [ ] 播报时口型与音频同步，停止播报时嘴闭合；
+- [ ] 情感切换 300–500 ms 平滑过渡；
+- [ ] 渲染稳定在 30 FPS 以上；
+- [ ] Flutter 页面切换不黑屏、不丢模型状态；
+- [ ] 使用开源 Live2D 皮套，不依赖服装/换装系统；
+- [ ] 模型/SDK 授权文件可说明。
+
+### 9.4 范围
+
+- [ ] 本期不包含 GPS/室内定位相关页面、接口或验收项；
+- [ ] 管理后台四个必选模块按 `04_管理后台详细设计.md` 验收。
+- [ ] 连续对话 10 分钟不崩溃、不出现持续无响应；WebSocket 断开后 30 秒内重连或明确提示降级；
+- [ ] 语音链路错误、知识库超时、模型超时均有可恢复提示，不把异常静默吞掉。
+
+---
+
+## 10. 风险
+
+| 风险 | 影响 | 缓解 |
+|---|---|---|
+| 回声消除不达标 | 数字人自问自答、频繁误打断 | WebRTC AEC 或平台 AEC；外放 70% 音量验收 |
+| Excel 质量差 | 实体链接失败、答案冲突 | 发布前校验 + 别名表 + 人工确认差异 |
+| 多 worker 状态不一致 | 打断失效、旧音频继续 | 单 worker 起步；多 worker 用粘滞会话/Redis |
+| 8 GB 显存争抢 | OOM、降频、首包变慢 | GPU 只常驻一个主模型；ASR/Embedding 放 CPU；TTS 云端优先 |
+| 云端网络不稳 | 演示中断 | 本地级联兜底 + 预生成演示音频 |
+| Qwen3-Omni 幻觉 | 事实错误、无法引用 | 事实题强制走知识库工具与字段直查；回答带引用 |
+| Live2D 授权 | 答辩/商用风险 | 提前核对 SDK 与模型许可 |
+
+---
+
+## 11. 待确认
+
+1. 演示现场是否允许联网？默认按“云端优先 + 本地兜底”设计。
+2. Excel 的实际表头和 Sheet 结构？默认提供适配器，不要求改表。
+3. Qwen3-Omni 使用云端 API 还是本地部署？默认云端优先，本地作为降级评估。
+4. 开源 Live2D 皮套是否已有可演示授权？默认使用官方样例，交付前核对。
+
+---
+
+## 12. 最终建议
+
+不要把这次优化做成“换一个更大的模型”。真正决定体验的是三件事：
+
+1. Excel 知识是否被编译成可精确查询的事实；
+2. 音频是否能持续流式传输并在用户插话时正确取消；
+3. Live2D 的口型是否由同一份音频/viseme 驱动。
+
+模型只是链路上的一个环节。Qwen3-Omni 负责多模态主链路，级联链路只负责降级；先把这三件事做通，再考虑 Reranker、WebRTC 公网和多皮套，投入产出比最高。
