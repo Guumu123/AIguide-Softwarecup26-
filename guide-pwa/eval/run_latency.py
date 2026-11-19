@@ -13,6 +13,9 @@ from typing import Any
 import httpx
 
 
+RETRY_STATUS = {429, 500, 502, 503, 504}
+
+
 def percentile(values: list[float], ratio: float) -> float:
     if not values:
         return 0.0
@@ -27,48 +30,78 @@ async def run_once(
     wav: bytes,
     question: str | None,
     position: int,
+    *,
+    retries: int,
+    retry_base: float,
 ) -> dict[str, Any]:
-    started = time.perf_counter()
-    data = {
-        "session_id": f"latency-{uuid.uuid4().hex[:10]}",
-        "turn_id": f"latency-turn-{position}",
-    }
-    if question:
-        data["text"] = question
-    async with client.stream(
-        "POST",
-        f"{base_url.rstrip('/')}/api/chat/audio/stream",
-        files={"audio": ("question.wav", wav, "audio/wav")},
-        data=data,
-    ) as response:
-        if response.status_code != 200:
-            body = (await response.aread()).decode("utf-8", errors="replace")
-            return {
-                "ok": False,
-                "error": f"HTTP {response.status_code}: {body[:300]}",
-                "first_audio_ms": None,
-            }
-        async for line in response.aiter_lines():
-            if not line.startswith("data:"):
+    for attempt in range(retries + 1):
+        started = time.perf_counter()
+        data = {
+            "session_id": f"latency-{uuid.uuid4().hex[:10]}",
+            "turn_id": f"latency-turn-{position}",
+        }
+        if question:
+            data["text"] = question
+        async with client.stream(
+            "POST",
+            f"{base_url.rstrip('/')}/api/chat/audio/stream",
+            files={"audio": ("question.wav", wav, "audio/wav")},
+            data=data,
+        ) as response:
+            if response.status_code in RETRY_STATUS and attempt < retries:
+                body = (await response.aread()).decode("utf-8", errors="replace")
+                retry_after = response.headers.get("retry-after")
+                try:
+                    wait = (
+                        float(retry_after)
+                        if retry_after
+                        else retry_base * (2**attempt)
+                    )
+                except ValueError:
+                    wait = retry_base * (2**attempt)
+                wait = min(wait, 90.0)
+                print(
+                    f"  retry {attempt + 1}/{retries}: HTTP {response.status_code}, "
+                    f"wait {wait:.0f}s ({body[:120]})"
+                )
+                await asyncio.sleep(wait)
                 continue
-            event = json.loads(line[5:].strip())
-            if event.get("type") == "audio.chunk":
-                return {
-                    "ok": True,
-                    "first_audio_ms": round((time.perf_counter() - started) * 1000, 1),
-                    "turn_id": event.get("turn_id"),
-                }
-            if event.get("type") == "error":
+            if response.status_code != 200:
+                body = (await response.aread()).decode("utf-8", errors="replace")
                 return {
                     "ok": False,
-                    "error": event.get("message") or event.get("code"),
+                    "error": f"HTTP {response.status_code}: {body[:300]}",
                     "first_audio_ms": None,
                 }
-        return {
-            "ok": False,
-            "error": "stream ended without audio.chunk",
-            "first_audio_ms": None,
-        }
+            async for line in response.aiter_lines():
+                if not line.startswith("data:"):
+                    continue
+                event = json.loads(line[5:].strip())
+                if event.get("type") == "audio.chunk":
+                    return {
+                        "ok": True,
+                        "first_audio_ms": round(
+                            (time.perf_counter() - started) * 1000,
+                            1,
+                        ),
+                        "turn_id": event.get("turn_id"),
+                    }
+                if event.get("type") == "error":
+                    return {
+                        "ok": False,
+                        "error": event.get("message") or event.get("code"),
+                        "first_audio_ms": None,
+                    }
+            return {
+                "ok": False,
+                "error": "stream ended without audio.chunk",
+                "first_audio_ms": None,
+            }
+    return {
+        "ok": False,
+        "error": "retry budget exhausted",
+        "first_audio_ms": None,
+    }
 
 
 async def run(args: argparse.Namespace) -> int:
@@ -83,6 +116,8 @@ async def run(args: argparse.Namespace) -> int:
                 wav,
                 args.text,
                 position,
+                retries=args.retries,
+                retry_base=args.retry_base,
             )
             results.append(result)
             print(
@@ -93,6 +128,8 @@ async def run(args: argparse.Namespace) -> int:
                     else f"FAIL {result['error']}"
                 )
             )
+            if position < args.runs:
+                await asyncio.sleep(args.delay)
 
     samples = [
         float(item["first_audio_ms"])
@@ -149,6 +186,24 @@ def parse_args() -> argparse.Namespace:
             Path(__file__).with_name("reports")
             / f"latency-{datetime.now().strftime('%Y%m%d-%H%M%S')}.json"
         ),
+    )
+    parser.add_argument(
+        "--delay",
+        type=float,
+        default=1.5,
+        help="Seconds to wait between runs; avoids bursting into provider rate limits.",
+    )
+    parser.add_argument(
+        "--retries",
+        type=int,
+        default=4,
+        help="Retries for HTTP 429/5xx before recording a failed run.",
+    )
+    parser.add_argument(
+        "--retry-base",
+        type=float,
+        default=10.0,
+        help="Initial exponential-backoff seconds for retryable HTTP errors.",
     )
     return parser.parse_args()
 

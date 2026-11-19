@@ -150,7 +150,7 @@ text:                 # 可选；有文本时跳过转写
 ```json
 {"type":"session.start","session_id":"s_001","scenic_area":"灵山胜境"}
 {"type":"user.text","session_id":"s_001","turn_id":"t_001","text":"灵山大佛有多高？"}
-{"type":"turn.cancel","session_id":"s_001","turn_id":"t_001","reason":"user_barge_in"}
+{"type":"turn.cancel","session_id":"s_001","turn_id":"t_001","reason":"user_stop"}
 ```
 
 ### 服务端事件
@@ -166,8 +166,7 @@ text:                 # 可选；有文本时跳过转写
 
 轮次级事件必须带 `session_id`、`turn_id` 和单调递增的 `seq`。客户端只更新当前 `turn_id` 的消息，旧轮事件不得进入播放队列。
 
-当前 WebSocket 不传音频；音频走 HTTP/SSE。持续音频流、自动 VAD 和
-`assistant.audio.chunk` WebSocket 事件仍是 P1 目标。
+当前 WebSocket 不传音频；音频走 HTTP 上传与转写。`turn.cancel` 由用户点击停止/打断触发，不表示自动语音插话。持续音频流、自动 VAD 和 `assistant.audio.chunk` 属于后续可选方向，不是本期目标或验收项。
 
 ## 4. Qwen3-Omni 配置
 

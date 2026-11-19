@@ -1,28 +1,34 @@
-# 02 全双工与Live2D专项设计 v4.3
+# 02 语音交互与Live2D专项设计 v5.0
 
-> **v5.0 决策覆盖（2026-11-18）**
+> **v5.0 范围降级（2026-11-19）**
 >
-> 本文的 Flutter、Android Native、`AudioRecord`/`AudioTrack` 与 Cubism Native 章节只保留为移动端后续演进参考，不再是本期实现基线。当前采用 **Web/PWA + Web Audio + PixiJS Live2D**，见 [`guide-pwa/`](../guide-pwa/README.md) 与 [`00_cleanroom_architecture.md`](../guide-pwa/docs/00_cleanroom_architecture.md)。当前 P0 是“显式按键打断 + 录音 WAV + Qwen3-Omni 两阶段回答”，自动持续 VAD 属于 P1。
+> 本期语音交互按 **半双工** 交付：用户手动开始/结束录音，整段音频先转写，再生成回答并播报；播报期间可手动停止/打断。
+> **不实现持续收音、自动 VAD 和自动语音插话；“全双工”不作为本期目标、验收项或宣传口径。**
+> 本文涉及的持续 PCM、自动 VAD、AEC、WebRTC 和 barge-in 细节只作为后续可选演进参考，不代表当前实现。
 
-> 目标：把现有“文档型 RAG + 半双工录音上传 + 文档中的 Live2D”改造成可演示、可验收的“主流向量化知识库 + 可打断全双工 + 端侧 Live2D 数字人”。
+> **v5.0 架构覆盖（2026-11-18）**
 >
-> 约束：Excel 只是原始数据格式；知识库优先使用 Dify/RAGFlow 等主流向量化平台；数字人使用 Live2D；用户可在数字人播报时插话。
+> 本文的 Flutter、Android Native、`AudioRecord`/`AudioTrack` 与 Cubism Native 章节只保留为移动端后续演进参考，不再是本期实现基线。当前采用 **Web/PWA + Web Audio + PixiJS Live2D**，见 [`guide-pwa/`](../guide-pwa/README.md) 与 [`00_cleanroom_architecture.md`](../guide-pwa/docs/00_cleanroom_architecture.md)。
+
+> 目标：把现有“文档型 RAG + 半双工录音上传 + 文档中的 Live2D”改造成可演示、可验收的“主流向量化知识库 + 可手动打断的半双工语音问答 + 端侧 Live2D 数字人”。
+>
+> 约束：Excel 只是原始数据格式；知识库优先使用 Dify/RAGFlow 等主流向量化平台；数字人使用 Live2D；用户可在数字人播报时手动停止并重新提问。
 >
 > 硬件假设：32 GB 内存 + RTX 4060 Laptop 8 GB 显存；硬件不同只调整本地模型档位。
 >
 > **2026-11-18 修订**：知识库部分以 `01_目标架构与开源技术栈选型.md` 为准。Excel 仅作为原始数据格式，优先接入 Dify/RAGFlow 等主流向量化知识库；本文第 3.5–3.7 节的自建 `kb_release`/`kb_item` 发布系统降级为“平台能力不足时”的可选方案。
 >
-> **实现方式**：本文保留全双工、Live2D、接口和验收细节，不作为“从零搭建”的计划；实际落地优先复用 Open-LLM-VTuber、Qwen3-Omni、Dify、FunASR、CosyVoice2 等开源项目或 API，项目组合与选型见 [`01_目标架构与开源技术栈选型.md`](01_目标架构与开源技术栈选型.md)。
+> **实现方式**：本文保留语音交互、Live2D、接口和验收细节，不作为“从零搭建”的计划；实际落地优先复用 Open-LLM-VTuber、Qwen3-Omni、Dify、FunASR、CosyVoice2 等开源项目或 API，项目组合与选型见 [`01_目标架构与开源技术栈选型.md`](01_目标架构与开源技术栈选型.md)。
 >
 > **v4.2 范围确认（2026-11-18）**：
-> - 核心多模态模型明确为 **Qwen3-Omni**，负责音频理解、对话决策和语音生成；FunASR + Qwen3 文本 + CosyVoice2 级联作为降级。
+> - 核心多模态模型明确为 **Qwen3-Omni**，负责音频理解与对话决策；当前语音播报用 Edge TTS，原生语音输出作为后续可选；FunASR + Qwen3 文本 + CosyVoice2 级联作为降级。
 > - 数字人本期只使用**开源 Live2D 皮套**，不做服装/换装系统。
 > - 本期**不做 GPS/室内定位**。
 > - 管理后台页面、接口、数据表和统计口径见 [`04_管理后台详细设计.md`](04_管理后台详细设计.md)。
 >
 > **v4.3 修订（2026-11-18）**：
 > - 游客端 `/avatar/config` 改为只读，形象写入统一走管理端接口。
-> - 明确现有 `conversations` 需迁移为 `conversation_session` / `conversation_turn`，不再在单表上叠加全双工字段。
+> - 明确现有 `conversations` 需迁移为 `conversation_session` / `conversation_turn`，便于按轮次记录；不再在单表上叠加复杂语音状态字段。
 > - 验收补充连续对话稳定性、断线重连和异常提示。
 
 ---
@@ -33,17 +39,17 @@
 |---|---|---|
 | Excel 如何进入知识库 | Excel 只是原始格式，优先上传 Dify/RAGFlow 完成解析、分块和向量化 | 保留运营表格工作流，不把精力花在自建知识库基础设施 |
 | 是否继续用 ChromaDB + LangChain | 不继续用 | 知识规模小，独立向量库和框架抽象增加部署与排障成本 |
-| 全双工怎么做 | **Qwen3-Omni 实时语音主链路 + 可打断全双工** | 直接满足多模态模型要求；级联链路作为可控降级 |
-| 语音链路 | 持续收音 → VAD → Qwen3-Omni（音频理解/对话/语音）→ Agent/知识库工具 → 音频分片播放 | 多模态主链路成立，插话时可取消当前生成 |
+| 语音交互怎么做 | **Qwen3-Omni 半双工语音问答 + 手动停止/打断** | 先保证稳定演示；全双工难度高，不作为本期目标 |
+| 语音链路 | 手动录音 → WAV → Qwen3-Omni 转写/回答 → 生成后播报；播报时可手动停止 | 半双工链路简单可控，避免自动 VAD 误触发和回声问题 |
 | Live2D 放在哪里 | 渲染、音频播放和口型驱动全部放在浏览器：PixiJS + `pixi-live2d-display` | Web/PWA 可直接交付桌面与手机，不依赖 Flutter 桥接 |
 | 口型怎么驱动 | 优先 viseme/音素时间戳；无时间戳时退回音频包络特征 | 音量只能让嘴“动”，viseme 才能让嘴“像在说话” |
-| 模型接入 | **Qwen3-Omni 为主**，Qwen3 文本 + FunASR + CosyVoice2 为降级 | DashScope OpenAI 兼容 Chat Completions；音频输入用 `input_audio`，输出按流式 PCM 适配 |
+| 模型接入 | **Qwen3-Omni 为主**，Qwen3 文本 + FunASR + CosyVoice2 为降级 | DashScope OpenAI 兼容 Chat Completions；音频输入用 `input_audio`，输出按可播放音频适配 |
 | 数字人形象 | **只用开源 Live2D 皮套** | 课设不投入服装建模；管理端只配置皮套、音色、讲解风格 |
 | 是否必须 GPU 云 | 不需要 | 8 GB 显存可跑 8B 级量化模型；实时性优先时用云端 API |
 
 一句话方案：
 
-> Excel/DOCX 上传到 Dify/RAGFlow，FastAPI 做会话编排，浏览器完成录音、PCM 播放和 Live2D 渲染，Qwen3-Omni 提供多模态核心能力。
+> Excel/DOCX 上传到 Dify/RAGFlow，FastAPI 做会话编排，浏览器完成录音、音频播放和 Live2D 渲染，Qwen3-Omni 提供多模态核心能力。
 
 ---
 
@@ -60,9 +66,9 @@
 
 | 现状 | 位置 | 问题 | 处理 |
 |---|---|---|---|
-| 语音录完整段再上传 | `backend/app/api/voice.py` | 不能边说边识别、不能插话 | 改为 WebSocket/WebRTC 持续音频流 |
-| `speech_to_text` + 长按说话 | `flutter/lib/providers/chat_provider.dart` | 无 PCM、无 partial、无统一 VAD | 改为端侧 PCM 采集 + VAD，或 WebRTC 音轨 |
-| 先等完整回答再按 3 字切片 | `backend/app/api/chat.py` | 假流式，首字延迟不下降 | 真实 token 流 + 句子级 TTS |
+| 语音录完整段再上传 | `backend/app/api/voice.py` | 与本期半双工方案一致；不追求边说边识别 | 保留分段录音，补手动停止、超时和错误提示；持续音频流不作为本期目标 |
+| `speech_to_text` + 长按说话 | 旧 Flutter 工程 | 已不在本期实现基线 | 当前使用 Web 前端麦克风 + WAV 转写；不要求端侧 VAD |
+| 先等完整回答再按 3 字切片 | `backend/app/api/chat.py` | 旧实现为假流式 | 当前允许生成后播报；真实 token 流只作为体验优化，不是验收项 |
 | RAG 是关键词查内置列表 | `backend/app/services/ai_services.py` | 与真实知识库无关，无法召回/引用 | 接入 Dify/RAGFlow 检索 |
 | RAG 服务是占位 | `AI/src/services/rag_service.py` | Embedder、Chroma 都是 Mock | 删除占位链路，统一到后端知识库服务 |
 | Excel 只导入行为数据 | `backend/scripts/import_data.py` | 没有知识库上传与索引 | 管理端上传到 Dify/RAGFlow |
@@ -71,7 +77,9 @@
 
 ---
 
-## 2. 目标架构
+## 2. 目标架构（历史演进参考）
+
+> 当前实际交付见第 4.2 节：浏览器半双工录音 + WAV 转写 + 文本问答 + TTS 播报。下面的 Flutter/Android、持续 PCM、VAD、AEC 图仅用于说明“如果以后升级全双工需要哪些组件”，不代表当前实现或本期验收基线。
 
 ```text
 Flutter 游客端
@@ -84,8 +92,8 @@ Flutter 游客端
       ├─ VAD：快速检测“用户开始说话”
       └─ Live2D：Cubism SDK + 口型/表情/Idle/物理
                  │ 二进制音频 + JSON 事件
-FastAPI 实时会话网关
-  ├─ Session / TurnManager：会话、轮次、打断、取消
+FastAPI 会话与知识网关
+  ├─ Session / TurnManager：会话、轮次、手动停止/取消
   ├─ Multimodal Core：Qwen3-Omni（音频理解 + 对话 + 语音生成）
   ├─ Fallback：FunASR + Qwen3 文本 + CosyVoice2
   ├─ Agent Orchestrator
@@ -103,7 +111,7 @@ Dify / RAGFlow + PostgreSQL + Redis
 关键原则：
 
 1. Excel 只是入口格式，不是运行时直接读取的文件。
-2. 实时音频不要走普通 HTTP。
+2. 本期语音走短音频 HTTP 上传；只有后续做持续双工时才需要 WebSocket/WebRTC。
 3. Live2D 不要服务端渲染。
 4. 模型不要写死在业务代码里。
 
@@ -277,141 +285,131 @@ CREATE INDEX kb_item_search_tsv_idx
 
 ---
 
-## 4. 全双工对话
+## 4. 语音交互（半双工）
 
-### 4.1 定义
+> 本节是本期语音能力的验收口径。全双工只作为后续可选方向，不作为承诺。
 
-本项目需要的全双工是：
+### 4.1 本期范围
 
-- 麦克风持续采集，不需要按住按钮；
-- 数字人播报时，系统仍在听；
-- 用户一插话，数字人能在数百毫秒内停止播报；
-- 当前回答、TTS、音频播放都能被取消；
-- 新问题不会被旧回答的尾音或旧上下文污染。
+当前演示采用半双工语音问答：
 
-| 路线 | 工作方式 | 优点 | 代价 |
-|---|---|---|---|
-| A. Qwen3-Omni + 打断 | 音频直接进 Qwen3-Omni，模型输出文本/语音；知识库通过工具调用补充 | 满足多模态模型要求，保留语气，延迟低 | 工具调用与 RAG 可控性依赖 API 能力 |
-| B. 级联降级 | ASR → Agent/RAG → Qwen3 文本 → TTS，持续收音，插话时取消 | 知识库可控、可溯源、易调试、可离线降级 | 不是单一多模态模型，首包约 1–2 秒 |
+- 用户手动点击麦克风开始录音，再次点击结束；
+- 浏览器把这一段录音编码为 16 kHz、16-bit、单声道 WAV；
+- 后端先调用 `/api/transcribe` 完成语音转写，再走文本问答；
+- 回答文本可按 SSE 流式返回，语音按 TTS 生成结果播放；
+- 数字人播报时，用户可以点击停止/打断，客户端停止播放并开始新一轮录音。
 
-推荐默认 A，B 只在 Qwen3-Omni 不可用、网络不稳定或工具调用异常时启用。景区问答的事实准确性是硬指标，A 路线同样要把“查知识库”做成强约束工具，不能只靠模型自由生成。
+本期明确不做：
 
-### 4.2 推荐链路
+- 麦克风持续收音；
+- 自动 VAD 判定用户开口/结束；
+- 数字人播报时自动检测插话并取消；
+- 同一时刻双向音频流（真正的全双工）；
+- 基于 AEC/WebRTC 的公网实时音频；
+- 首音频 P50/P95 的硬性承诺。
+
+这些能力实现难度高、现场回声和误触发风险大，收益不足以支撑本期课程设计目标。
+
+### 4.2 当前链路
 
 ```text
-麦克风持续采集
-  → 20 ms PCM 分片
-  → 端侧 VAD 检测 speech_start
-  → endpoint 检测（静音 300–500 ms）
-  → Qwen3-Omni：音频理解 + 对话决策
+用户点击录音
+  → 浏览器采集一段语音
+  → 16 kHz / 16-bit / mono WAV
+  → POST /api/transcribe（Qwen3-Omni；失败时本地回退）
+  → 转写文本
+  → Open-LLM-VTuber 文本会话 / FastAPI 知识代理
   → Agent：实体链接 + 知识检索 + 工具调用
-  → Qwen3-Omni：回答文本与语音生成
-  → 音频分片 + viseme/emotion 事件
-  → 端侧 AudioTrack 播放
-  → Live2D 用同一份音频/viseme 驱动口型
+  → 回答文本
+  → Edge TTS（当前）/ Qwen3-Omni 语音（可选）
+  → 浏览器播放
+  → Live2D 用播放音频的能量/口型参数驱动
 ```
 
-并行优化：
+手动停止：
 
-- 端侧 VAD 一到，就开始实体链接和候选检索；
-- Qwen3-Omni 第一段音频生成完就播放，不等整段合成；
-- 知识库工具返回后，事实字段优先于模型自由生成；
-- 播放期间继续收音和 VAD。
-
-### 4.3 会话事件协议
-
-WebSocket 使用“二进制音频帧 + JSON 控制帧”：
-
-```json
-{
-  "type": "audio.chunk",
-  "session_id": "s_123",
-  "turn_id": "t_7",
-  "seq": 42,
-  "codec": "pcm_s16le",
-  "sample_rate": 16000,
-  "channels": 1
-}
+```text
+用户点击停止/打断
+  → 客户端立即停止当前播放
+  → 可选发送 turn.cancel（reason=user_stop）
+  → 服务端尽力取消当前生成/TTS
+  → 用户重新点击录音，开始下一轮
 ```
+
+“尽力取消”表示服务端不保证供应商已经计费的请求被追回；当前验收只看客户端停止播放和旧事件不再影响 UI。
+
+### 4.3 会话与取消
+
+当前使用 Open-LLM-VTuber 自带的 WebSocket 文本轮次；音频不通过该 WebSocket 传输，而是走 `/api/transcribe` 的 HTTP 上传。管理后台联调可使用以下简化事件：
 
 | 事件 | 方向 | 作用 |
 |---|---|---|
 | `session.start` | 客户端 → 服务端 | 建立会话，携带用户/景区/形象配置 |
-| `audio.chunk` | 双向 | 二进制音频帧 |
-| `vad.speech_start` | 客户端 → 服务端 | 用户开始说话，触发打断判断 |
-| `vad.speech_end` | 客户端 → 服务端 | 用户停顿，触发 endpoint |
-| `asr.partial` | 服务端 → 客户端 | 中间识别结果，可用于字幕/预检索 |
-| `asr.final` | 服务端 → 客户端 | 最终识别结果 |
-| `turn.commit` | 服务端 → 客户端 | 确认开始回答 |
+| `user.text` | 客户端 → 服务端 | 用户问题文本（可由语音转写得到） |
+| `turn.cancel` | 客户端 → 服务端 | 用户手动停止/打断，`reason=user_stop` |
+| `session.ready` | 服务端 → 客户端 | 会话就绪 |
+| `turn.started` | 服务端 → 客户端 | 开始处理当前轮 |
 | `assistant.text.delta` | 服务端 → 客户端 | 文本增量 |
-| `assistant.audio.chunk` | 服务端 → 客户端 | 音频增量 |
-| `assistant.viseme` | 服务端 → 客户端 | 口型时间线 |
-| `assistant.emotion` | 服务端 → 客户端 | 情感/表情参数 |
-| `turn.cancel` | 双向 | 客户端停止播放，服务端取消任务 |
+| `turn.done` | 服务端 → 客户端 | 当前轮完成 |
+| `turn.cancelled` | 服务端 → 客户端 | 当前轮已取消 |
 | `error` | 服务端 → 客户端 | 可恢复错误与降级提示 |
-| `session.end` | 双向 | 结束会话 |
 
-所有事件必须带 `session_id`、`turn_id`、`seq`。服务端只接受当前 `turn_id` 的音频，旧轮迟到分片直接丢弃。`asr.partial`/`asr.final` 只在级联降级链路出现；Qwen3-Omni 主链路用 `assistant.text.delta` 同步字幕。
+所有轮次级事件必须带 `session_id`、`turn_id` 和单调递增的 `seq`。客户端只更新当前 `turn_id` 的消息，旧轮事件不得进入播放队列。
 
-### 4.4 打断与取消
+`vad.*`、`audio.chunk`、`assistant.audio.chunk` 等持续音频事件不在本期实现范围；如后续尝试全双工，再单独立项设计。
+
+### 4.4 手动打断与旧轮隔离
 
 ```text
-用户开始说话
-  → 客户端 VAD 检测到 speech_start
-  → 客户端立即把播放音量降到 0 / 停止 AudioTrack
-  → 发送 turn.cancel（reason=user_barge_in）
-  → 服务端取消当前 Qwen3-Omni 生成、TTS 和检索任务
-  → 服务端丢弃当前 turn 的后续音频分片
-  → 新建 turn，开始接收用户新语音
+用户点击停止/打断
+  → 客户端停止播放并清空播放队列
+  → 发送 turn.cancel（reason=user_stop）
+  → 服务端取消当前 turn 的生成/TTS（尽力）
+  → 旧 turn_id 的后续事件不再进入 UI
+  → 新问题重新录音
 ```
 
 约束：
 
 - 取消必须幂等；
-- 旧 `turn_id` 的所有事件都不能再影响 UI；
-- Qwen3-Omni / TTS 供应商请求要能中断，不能只“逻辑取消”但继续计费；
-- 客户端 100–200 ms 淡出，避免爆音；
-- “嗯/对”这类 backchannel 不触发完整打断，用最短语音时长和能量阈值过滤。
+- 旧 `turn_id` 的文本/音频/表情不能影响新一轮；
+- 客户端停止播放要立即生效，不要求固定毫秒指标；
+- 服务端取消失败时向前端返回可提示错误，不静默吞掉。
 
-### 4.5 回声消除
+### 4.5 回声与误触发
 
-外放播报时麦克风继续收音，必须做 AEC：
+本期不持续收音，数字人播报时麦克风默认不采集，因此不把 AEC、自动插话抗误触发作为验收项。
 
-- Android 使用 `VOICE_COMMUNICATION` 音频源；
-- 启用 `AcousticEchoCanceler`、`NoiseSuppressor`、`AutomaticGainControl`；
-- 或直接使用 WebRTC 音频处理链（`flutter_webrtc` / LiveKit）；
-- 演示优先外放 + AEC，耳机兜底；
-- 验收时音量 70%，确认数字人不会把自己的尾音识别成用户输入。
+如果后续尝试全双工，需要单独立项并解决：
 
-### 4.6 传输选型
+- 外放回声消除（AEC/NS/AGC 或 WebRTC 音频处理链）；
+- 自动 VAD 阈值与 backchannel 过滤；
+- 供应商请求取消与计费；
+- 旧轮音频/字幕/表情隔离。
 
-| 场景 | 推荐 | 说明 |
+在这些问题没有实测通过前，文档、演示和答辩都不使用“全双工”描述当前能力。
+
+### 4.6 传输与延迟
+
+| 场景 | 当前方案 | 说明 |
 |---|---|---|
-| 局域网/单机演示 | WebSocket + PCM/Opus | 简单、可控、方便调试；20 ms 一帧 |
-| 公网/4G/多人 | WebRTC（LiveKit 或等价方案） | jitter buffer、NACK、AEC、NAT 穿透 |
-| 文本问答/后台 | 普通 HTTP / SSE | 不需要实时音频 |
+| 课堂/单机演示 | 浏览器录音 → HTTP WAV → `/api/transcribe`；文本走 WebSocket/HTTP | 简单、可排障、无持续连接音频 |
+| 文本问答/后台 | 普通 HTTP / SSE | 与语音解耦 |
+| 后续可选 | WebRTC/LiveKit 实时音频 | 全双工演进时再评估，不是本期目标 |
 
-建议先做 WebSocket MVP，但把传输层抽象成 `AudioTransport`，后续切换 WebRTC 不改 Agent 和知识库代码。
+本期记录实测延迟用于说明体验，但不设 P50/P95 验收门槛：
 
-### 4.7 延迟预算
+- 录音结束 → 转写返回；
+- 转写返回 → 回答首字/首段文本；
+- TTS 开始 → 浏览器实际播放。
 
-以“用户说完 → 第一段数字人音频开始播放”为口径：
-
-| 阶段 | 目标 |
-|---|---|
-| 端侧 VAD + endpoint | 300–500 ms |
-| Qwen3-Omni 首段音频 | 500–1200 ms |
-| 实体链接 + 检索（并行） | 50–150 ms |
-| 网络 + 播放启动 | 50–150 ms |
-| 合计 | 约 0.9–2.0 s |
-
-目标应是首包 P50 < 2 s、P95 < 3 s，而不是“4.9 秒刚好小于 5 秒”。
-
-级联降级链路的预算是：VAD/endpoint 300–500 ms + ASR 150–300 ms + 检索 50–150 ms + LLM 首 token 300–800 ms + TTS 首包 200–500 ms + 播放启动 50–150 ms，合计约 1.0–2.3 s。
+报告里应写“实测值”和测试条件；没有测试就不写指标。
 
 ---
 
 ## 5. Live2D
+
+> 本节保留 Android Native/Cubism 方案作为历史参考；当前实现使用浏览器 PixiJS + `pixi-live2d-display`，见 [`guide-pwa`](../guide-pwa/README.md) 与当前架构文档。
 
 ### 5.1 渲染位置
 
@@ -481,6 +479,8 @@ Native 层用 300–500 ms Lerp 过渡到目标表情；播报结束回到 `neut
 
 ## 6. 技术栈取舍
 
+> 本节保留 v4.x 的实时化技术取舍，仅作后续演进参考；当前实现见第 4.2 节，不要求 PCM、自动 VAD 或流式 TTS。
+
 | 层 | 保留 | 替换/新增 | 删除 | 原因 |
 |---|---|---|---|---|
 | 游客端 | Flutter、Dio、Provider | `record`/WebRTC 音频、WebSocket、Native Live2D | `speech_to_text` 长按流程、`audioplayers` 整段 URL 播放 | 需要 PCM、VAD、打断、低延迟 |
@@ -513,13 +513,15 @@ Native 层用 300–500 ms Lerp 过渡到目标表情；播报结束回到 `neut
 
 ## 7. 接口与数据
 
-### 7.1 实时会话
+### 7.1 语音与文本会话
 
-```text
-WS /realtime
-```
+当前实现：
 
-职责：音频上行/下行、ASR partial、turn 管理、打断、TTS 分片、viseme/emotion 事件。
+- `POST /api/transcribe`：WAV → 文本；
+- `POST /v1/chat/completions` 或 Open-LLM-VTuber WebSocket：文本问答；
+- 播报停止/打断：客户端停止播放，可选发送 `turn.cancel`（`reason=user_stop`）。
+
+`WS /realtime`、持续音频帧和自动 VAD 属于后续可选设计，不在本期接口范围。
 
 ### 7.2 文本与知识库
 
@@ -547,7 +549,7 @@ plan_route(profile, interests, duration) -> {route, highlights}
 
 ### 7.4 会话记录补充字段
 
-现有 `conversations` 是“一问一答”表，不能直接支撑会话级打断、轮次追踪和大屏统计。目标结构应拆成 `conversation_session` 与 `conversation_turn`，并补充：
+现有 `conversations` 是“一问一答”表，不能直接支撑会话级手动停止、轮次追踪和大屏统计。目标结构应拆成 `conversation_session` 与 `conversation_turn`，并补充：
 
 - `session_id`、`turn_id`；
 - `asr_text`、`asr_confidence`；
@@ -557,7 +559,7 @@ plan_route(profile, interests, duration) -> {route, highlights}
 - `interrupted`、`interrupt_reason`；
 - `error_code`、`fallback_path`。
 
-这些字段既能做体验分析，也能证明“全双工不是剪辑出来的”。
+这些字段用于体验分析和问题排查；本期不据此宣称全双工。`first_audio_ms` 如无法稳定采集可留空，不作为验收门槛。
 
 ---
 
@@ -567,18 +569,18 @@ plan_route(profile, interests, duration) -> {route, highlights}
 
 | 顺序 | 任务 | 产出 | 预估 |
 |---|---|---|---|
-| 1 | 接入 Qwen3-Omni API | 音频输入 → 文本/语音输出可跑通 | 1–2 天 |
+| 1 | 接入 Qwen3-Omni API | 音频输入 → 转写文本 → 回答/播报可跑通 | 1–2 天 |
 | 2 | 部署 Dify/RAGFlow 并创建景区知识库 | 可上传文档的向量化知识库 | 0.5–1 天 |
 | 3 | Excel/CSV 上传、分块、Embedding 调通 | 可检索、可引用的知识库 | 1–2 天 |
 | 4 | 检索测试 + 事实题评测 | 票价/高度/时间等问题可追溯 | 1–2 天 |
 | 5 | 统一模型网关 + 级联降级 | Qwen3-Omni 不可用时自动切换 | 2–3 天 |
-| 6 | 持续收音 + VAD + 打断/取消 | 可演示“播报中插话” | 3–4 天 |
-| 7 | Native Live2D + 开源皮套 + 口型/表情 | 数字人可播报、可打断 | 4–6 天 |
+| 6 | 手动录音 + 转写 + 播报 + 手动停止/打断 | 可演示半双工一问一答和播报中手动打断 | 1–2 天 |
+| 7 | Web Live2D（PixiJS）+ 开源皮套 + 口型/表情 | 数字人可播报、可手动停止 | 4–6 天 |
 
 ### P1：自然度与稳定性
 
 - viseme 时间戳/TTS 对齐；
-- AEC 参数调优与回声测试；
+- 后续可选：AEC 参数调优与回声测试（仅在全双工单独立项后）；
 - reranker；
 - 云端/本地自动降级；
 - 对话摘要与用户画像记忆；
@@ -586,7 +588,7 @@ plan_route(profile, interests, duration) -> {route, highlights}
 
 ### P2：可选增强
 
-- WebRTC/LiveKit 公网部署；
+- 后续可选：WebRTC/LiveKit 公网部署（全双工立项后）；
 - 多套开源 Live2D 皮套切换（不含服装系统）；
 - 多景区工作簿；
 - 离线全本地演示包。
@@ -603,16 +605,16 @@ plan_route(profile, interests, duration) -> {route, highlights}
 - [ ] 每条回答能显示文档名、chunk 或引用片段；
 - [ ] 100 条景区事实问题准确率 ≥ 90%，数字类问题优先做到 100%。
 
-### 9.2 全双工
+### 9.2 语音交互（半双工）
 
 - [ ] 核心语音链路明确使用 Qwen3-Omni，并能展示音频输入、回答文本和语音输出；
-- [ ] 不需要按住按钮即可连续对话；
-- [ ] 数字人播报时可以检测用户插话；
-- [ ] 插话后 300 ms 内停止旧音频；
+- [ ] 手动开始/结束录音可完成一问一答，不要求持续收音；
+- [ ] 数字人播报时可以手动停止/打断，旧音频停止；
 - [ ] 旧轮文本/音频/表情不会继续污染新轮；
-- [ ] 首音频 P50 < 2 s、P95 < 3 s；
-- [ ] 外放 70% 音量下不出现自问自答；
-- [ ] 网络断开后能提示并切文本/云端兜底。
+- [ ] 记录实测转写和播放延迟，不作未验证的 P50/P95 承诺；
+- [ ] 本期不持续收音，因此不把回声自激作为验收项；
+- [ ] 网络断开后能提示并切文本/云端兜底；
+- [ ] 文档、演示和答辩不使用“全双工”描述当前能力；如提及，只说明为后续可选方向。
 
 ### 9.3 Live2D
 
@@ -627,6 +629,7 @@ plan_route(profile, interests, duration) -> {route, highlights}
 ### 9.4 范围
 
 - [ ] 本期不包含 GPS/室内定位相关页面、接口或验收项；
+- [ ] 本期不包含全双工、持续收音、自动 VAD 或自动语音插话的验收项；
 - [ ] 管理后台四个必选模块按 `04_管理后台详细设计.md` 验收。
 - [ ] 连续对话 10 分钟不崩溃、不出现持续无响应；WebSocket 断开后 30 秒内重连或明确提示降级；
 - [ ] 语音链路错误、知识库超时、模型超时均有可恢复提示，不把异常静默吞掉。
@@ -637,10 +640,11 @@ plan_route(profile, interests, duration) -> {route, highlights}
 
 | 风险 | 影响 | 缓解 |
 |---|---|---|
-| 回声消除不达标 | 数字人自问自答、频繁误打断 | WebRTC AEC 或平台 AEC；外放 70% 音量验收 |
+| 后续全双工的回声/误触发 | 若未来启用持续收音，可能自问自答或误打断 | 本期不持续收音；全双工单独立项后再做 AEC 与阈值实测 |
+| 把半双工宣传成全双工 | 答辩被追问、可信度受损 | 统一使用“半双工语音问答 + 手动打断”，只把全双工写成后续可选 |
 | Excel 质量差 | 实体链接失败、答案冲突 | 发布前校验 + 别名表 + 人工确认差异 |
-| 多 worker 状态不一致 | 打断失效、旧音频继续 | 单 worker 起步；多 worker 用粘滞会话/Redis |
-| 8 GB 显存争抢 | OOM、降频、首包变慢 | GPU 只常驻一个主模型；ASR/Embedding 放 CPU；TTS 云端优先 |
+| 多 worker 状态不一致 | 手动停止失效、旧音频继续 | 单 worker 起步；多 worker 用粘滞会话/Redis |
+| 8 GB 显存争抢 | OOM、降频、响应变慢 | GPU 只常驻一个主模型；ASR/Embedding 放 CPU；TTS 云端优先 |
 | 云端网络不稳 | 演示中断 | 本地级联兜底 + 预生成演示音频 |
 | Qwen3-Omni 幻觉 | 事实错误、无法引用 | 事实题强制走知识库工具与字段直查；回答带引用 |
 | Live2D 授权 | 答辩/商用风险 | 提前核对 SDK 与模型许可 |
@@ -661,7 +665,7 @@ plan_route(profile, interests, duration) -> {route, highlights}
 不要把这次优化做成“换一个更大的模型”。真正决定体验的是三件事：
 
 1. Excel 知识是否被编译成可精确查询的事实；
-2. 音频是否能持续流式传输并在用户插话时正确取消；
+2. 语音是否能在半双工链路下稳定完成录音、转写、回答和手动打断；
 3. Live2D 的口型是否由同一份音频/viseme 驱动。
 
 模型只是链路上的一个环节。Qwen3-Omni 负责多模态主链路，级联链路只负责降级；先把这三件事做通，再考虑 Reranker、WebRTC 公网和多皮套，投入产出比最高。

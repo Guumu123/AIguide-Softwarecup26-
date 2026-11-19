@@ -1,0 +1,170 @@
+{
+  "summary": {
+    "generated_at": "2026-11-19T13:40:11+00:00",
+    "base_url": "http://127.0.0.1:8000",
+    "audio": "D:\\Desktop\\softwarecup\\logs\\demo\\asr_test_16k.wav",
+    "runs": 30,
+    "success": 30,
+    "failed": 0,
+    "first_audio_ms": {
+      "p50": 2632.5,
+      "p95": 2884.8,
+      "max": 2993.9,
+      "mean": 2646.1
+    },
+    "target_ms": 5000.0,
+    "meets_target": true
+  },
+  "results": [
+    {
+      "ok": true,
+      "first_audio_ms": 2630.2,
+      "turn_id": "latency-turn-1"
+    },
+    {
+      "ok": true,
+      "first_audio_ms": 2687.6,
+      "turn_id": "latency-turn-2"
+    },
+    {
+      "ok": true,
+      "first_audio_ms": 2482.3,
+      "turn_id": "latency-turn-3"
+    },
+    {
+      "ok": true,
+      "first_audio_ms": 2542.9,
+      "turn_id": "latency-turn-4"
+    },
+    {
+      "ok": true,
+      "first_audio_ms": 2675.7,
+      "turn_id": "latency-turn-5"
+    },
+    {
+      "ok": true,
+      "first_audio_ms": 2884.8,
+      "turn_id": "latency-turn-6"
+    },
+    {
+      "ok": true,
+      "first_audio_ms": 2601.4,
+      "turn_id": "latency-turn-7"
+    },
+    {
+      "ok": true,
+      "first_audio_ms": 2993.9,
+      "turn_id": "latency-turn-8"
+    },
+    {
+      "ok": true,
+      "first_audio_ms": 2576.3,
+      "turn_id": "latency-turn-9"
+    },
+    {
+      "ok": true,
+      "first_audio_ms": 2739.8,
+      "turn_id": "latency-turn-10"
+    },
+    {
+      "ok": true,
+      "first_audio_ms": 2616.0,
+      "turn_id": "latency-turn-11"
+    },
+    {
+      "ok": true,
+      "first_audio_ms": 2584.3,
+      "turn_id": "latency-turn-12"
+    },
+    {
+      "ok": true,
+      "first_audio_ms": 2632.5,
+      "turn_id": "latency-turn-13"
+    },
+    {
+      "ok": true,
+      "first_audio_ms": 2537.3,
+      "turn_id": "latency-turn-14"
+    },
+    {
+      "ok": true,
+      "first_audio_ms": 2524.2,
+      "turn_id": "latency-turn-15"
+    },
+    {
+      "ok": true,
+      "first_audio_ms": 2552.0,
+      "turn_id": "latency-turn-16"
+    },
+    {
+      "ok": true,
+      "first_audio_ms": 2654.1,
+      "turn_id": "latency-turn-17"
+    },
+    {
+      "ok": true,
+      "first_audio_ms": 2648.6,
+      "turn_id": "latency-turn-18"
+    },
+    {
+      "ok": true,
+      "first_audio_ms": 2638.1,
+      "turn_id": "latency-turn-19"
+    },
+    {
+      "ok": true,
+      "first_audio_ms": 2647.5,
+      "turn_id": "latency-turn-20"
+    },
+    {
+      "ok": true,
+      "first_audio_ms": 2699.8,
+      "turn_id": "latency-turn-21"
+    },
+    {
+      "ok": true,
+      "first_audio_ms": 2715.8,
+      "turn_id": "latency-turn-22"
+    },
+    {
+      "ok": true,
+      "first_audio_ms": 2626.5,
+      "turn_id": "latency-turn-23"
+    },
+    {
+      "ok": true,
+      "first_audio_ms": 2658.4,
+      "turn_id": "latency-turn-24"
+    },
+    {
+      "ok": true,
+      "first_audio_ms": 2648.8,
+      "turn_id": "latency-turn-25"
+    },
+    {
+      "ok": true,
+      "first_audio_ms": 2806.1,
+      "turn_id": "latency-turn-26"
+    },
+    {
+      "ok": true,
+      "first_audio_ms": 2602.1,
+      "turn_id": "latency-turn-27"
+    },
+    {
+      "ok": true,
+      "first_audio_ms": 2636.0,
+      "turn_id": "latency-turn-28"
+    },
+    {
+      "ok": true,
+      "first_audio_ms": 2514.9,
+      "turn_id": "latency-turn-29"
+    },
+    {
+      "ok": true,
+      "first_audio_ms": 2624.8,
+      "turn_id": "latency-turn-30"
+    }
+  ]
+}

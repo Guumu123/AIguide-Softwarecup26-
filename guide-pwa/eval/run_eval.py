@@ -3,6 +3,7 @@ from __future__ import annotations
 import argparse
 import asyncio
 import json
+import re
 import statistics
 import time
 import uuid
@@ -14,8 +15,11 @@ from typing import Any
 import httpx
 
 
+RETRY_STATUS = {429, 500, 502, 503, 504}
+
+
 def normalize(text: str) -> str:
-    return (
+    normalized = (
         text.lower()
         .replace("：", ":")
         .replace("，", "")
@@ -24,6 +28,29 @@ def normalize(text: str) -> str:
         .replace(" ", "")
         .replace("\n", "")
     )
+    normalized = normalized.replace("㎡", "平方米").replace("m²", "平方米")
+
+    def expand_wan(match: re.Match[str]) -> str:
+        value = float(match.group(1)) * 10000
+        number = int(value) if value.is_integer() else value
+        return f"{number}平方米"
+
+    def canonical_area(match: re.Match[str]) -> str:
+        value = float(match.group(1))
+        number = int(value) if value.is_integer() else value
+        return f"{number}平方米"
+
+    normalized = re.sub(
+        r"(\d+(?:\.\d+)?)万平方米",
+        expand_wan,
+        normalized,
+    )
+    normalized = re.sub(
+        r"(\d+(?:\.\d+)?)平方米",
+        canonical_area,
+        normalized,
+    )
+    return normalized
 
 
 def judge(answer: str, groups: list[list[str]]) -> tuple[bool, list[str]]:
@@ -52,6 +79,32 @@ def load_questions(path: Path, limit: int | None) -> list[dict[str, Any]]:
     return rows[:limit] if limit else rows
 
 
+async def post_with_retry(
+    client: httpx.AsyncClient,
+    url: str,
+    *,
+    json: dict[str, Any],
+    retries: int,
+    retry_base: float,
+) -> httpx.Response:
+    for attempt in range(retries + 1):
+        response = await client.post(url, json=json)
+        if response.status_code not in RETRY_STATUS or attempt >= retries:
+            return response
+        retry_after = response.headers.get("retry-after")
+        try:
+            wait = float(retry_after) if retry_after else retry_base * (2**attempt)
+        except ValueError:
+            wait = retry_base * (2**attempt)
+        wait = min(wait, 90.0)
+        print(
+            f"  retry {attempt + 1}/{retries}: HTTP {response.status_code}, "
+            f"wait {wait:.0f}s"
+        )
+        await asyncio.sleep(wait)
+    return response
+
+
 async def run(args: argparse.Namespace) -> int:
     questions = load_questions(Path(args.questions), args.limit)
     session_id = f"eval-{uuid.uuid4().hex[:12]}"
@@ -65,7 +118,8 @@ async def run(args: argparse.Namespace) -> int:
             started = time.perf_counter()
             turn_id = f"{session_id}-{position:03d}"
             try:
-                response = await client.post(
+                response = await post_with_retry(
+                    client,
                     f"{args.base_url.rstrip('/')}/api/chat",
                     json={
                         "session_id": session_id,
@@ -73,6 +127,8 @@ async def run(args: argparse.Namespace) -> int:
                         "text": item["question"],
                         "scenic_area": "灵山胜境",
                     },
+                    retries=args.retries,
+                    retry_base=args.retry_base,
                 )
                 elapsed_ms = (time.perf_counter() - started) * 1000
                 latency.append(elapsed_ms)
@@ -110,6 +166,8 @@ async def run(args: argparse.Namespace) -> int:
                 f"[{position:03d}/{len(questions):03d}] "
                 f"{'PASS' if correct else 'FAIL'} {item['id']} {item['question']}"
             )
+            if position < len(questions):
+                await asyncio.sleep(args.delay)
 
     total = len(results)
     correct_count = sum(int(item["correct"]) for item in results)
@@ -171,6 +229,24 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--limit", type=int, default=None)
     parser.add_argument("--timeout", type=float, default=90.0)
     parser.add_argument("--fail-under", type=float, default=0.90)
+    parser.add_argument(
+        "--delay",
+        type=float,
+        default=2.0,
+        help="Seconds to wait between questions; avoids bursting into provider rate limits.",
+    )
+    parser.add_argument(
+        "--retries",
+        type=int,
+        default=4,
+        help="Retries for HTTP 429/5xx before recording a failed question.",
+    )
+    parser.add_argument(
+        "--retry-base",
+        type=float,
+        default=10.0,
+        help="Initial exponential-backoff seconds for retryable HTTP errors.",
+    )
     return parser.parse_args()
 
 
