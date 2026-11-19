@@ -1,0 +1,91 @@
+{
+  "summary": {
+    "generated_at": "2026-11-19T14:30:21+00:00",
+    "url": "ws://127.0.0.1:12393/client-ws",
+    "audio": "D:\\Desktop\\softwarecup\\logs\\demo\\asr_test_16k.wav",
+    "audio_duration_ms": 2538.6,
+    "runs": 3,
+    "warmup_runs": 1,
+    "success": 3,
+    "failed": 0,
+    "success_rate": 1.0,
+    "first_audio_ms": {
+      "p50": 4915.5,
+      "p95": 5660.7,
+      "max": 5660.7,
+      "mean": 5132.3
+    },
+    "first_audio_after_submit_ms": {
+      "p50": 4898.1,
+      "p95": 5642.4,
+      "max": 5642.4,
+      "mean": 5114.5
+    },
+    "target_ms": 5000.0,
+    "meets_target": false,
+    "chain": [
+      "browser WAV chunks",
+      "app-v2 WebSocket mic-audio-data",
+      "omni_asr /api/transcribe",
+      "POST /v1/chat/completions",
+      "edge TTS",
+      "WebSocket audio payload"
+    ]
+  },
+  "results": [
+    {
+      "ok": true,
+      "attempts": 1,
+      "transcript": "灵山大佛有多高？",
+      "display_text": "Thinking...",
+      "first_audio_ms": 4915.5,
+      "first_audio_after_submit_ms": 4898.1,
+      "audio_bytes": 139436,
+      "initial_message_types": [
+        "group-update",
+        "full-text",
+        "set-model-and-conf",
+        "group-update",
+        "control"
+      ],
+      "started_at": "2026-11-19T14:30:03+00:00",
+      "run": 1
+    },
+    {
+      "ok": true,
+      "attempts": 1,
+      "transcript": "灵山大佛有多高？",
+      "display_text": "Thinking...",
+      "first_audio_ms": 5660.7,
+      "first_audio_after_submit_ms": 5642.4,
+      "audio_bytes": 139436,
+      "initial_message_types": [
+        "group-update",
+        "full-text",
+        "set-model-and-conf",
+        "group-update",
+        "control"
+      ],
+      "started_at": "2026-11-19T14:30:09+00:00",
+      "run": 2
+    },
+    {
+      "ok": true,
+      "attempts": 1,
+      "transcript": "灵山大佛有多高？",
+      "display_text": "Thinking...",
+      "first_audio_ms": 4820.7,
+      "first_audio_after_submit_ms": 4803.0,
+      "audio_bytes": 139436,
+      "initial_message_types": [
+        "group-update",
+        "full-text",
+        "set-model-and-conf",
+        "group-update",
+        "control"
+      ],
+      "started_at": "2026-11-19T14:30:16+00:00",
+      "run": 3
+    }
+  ]
+}

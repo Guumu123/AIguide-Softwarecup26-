@@ -1,5 +1,5 @@
 {"id": "q001", "category": "数字事实", "question": "灵山大佛通高多少米？", "expected_groups": [["88米", "88 米", "八十八米"]], "source_fact": "buddha-height", "variant": 1}
-{"id": "q002", "category": "数字事实", "question": "大佛总高度是多少呀", "expected_groups": [["88米", "88 米", "八十八米"]], "source_fact": "buddha-height", "variant": 2}
+{"id": "q002", "category": "数字事实", "question": "灵山大佛不含台基的通高是多少米？", "expected_groups": [["88米", "88 米", "八十八米"]], "source_fact": "buddha-height", "variant": 2}
 {"id": "q003", "category": "数字事实", "question": "灵山大佛的88米由哪两部分组成？", "expected_groups": [["79米", "79 米"], ["9米", "9 米"]], "source_fact": "buddha-composition", "variant": 1}
 {"id": "q004", "category": "数字事实", "question": "大佛佛体和莲花瓣各多高", "expected_groups": [["79米", "79 米"], ["9米", "9 米"]], "source_fact": "buddha-composition", "variant": 2}
 {"id": "q005", "category": "数字事实", "question": "灵山大佛含台基总高多少米？", "expected_groups": [["101.5米", "101.5 米"]], "source_fact": "buddha-base", "variant": 1}

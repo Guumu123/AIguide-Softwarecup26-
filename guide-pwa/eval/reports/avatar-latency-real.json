@@ -1,0 +1,577 @@
+{
+  "summary": {
+    "generated_at": "2026-11-19T14:39:51+00:00",
+    "url": "ws://127.0.0.1:12393/client-ws",
+    "audio": "D:\\Desktop\\softwarecup\\logs\\demo\\asr_test_16k.wav",
+    "audio_duration_ms": 2538.6,
+    "runs": 30,
+    "warmup_runs": 1,
+    "success": 30,
+    "failed": 0,
+    "success_rate": 1.0,
+    "first_audio_ms": {
+      "p50": 5183.3,
+      "p95": 6237.3,
+      "max": 6433.0,
+      "mean": 5426.1
+    },
+    "first_audio_after_submit_ms": {
+      "p50": 5164.5,
+      "p95": 6218.9,
+      "max": 6415.0,
+      "mean": 5408.0
+    },
+    "target_ms": 5000.0,
+    "meets_target": false,
+    "chain": [
+      "browser WAV chunks",
+      "app-v2 WebSocket mic-audio-data",
+      "omni_asr /api/transcribe",
+      "POST /v1/chat/completions",
+      "edge TTS",
+      "WebSocket audio payload"
+    ]
+  },
+  "results": [
+    {
+      "ok": true,
+      "attempts": 1,
+      "transcript": "灵山大佛有多高？",
+      "display_text": "Thinking...",
+      "first_audio_ms": 5102.4,
+      "first_audio_after_submit_ms": 5084.2,
+      "audio_bytes": 139436,
+      "initial_message_types": [
+        "group-update",
+        "full-text",
+        "set-model-and-conf",
+        "group-update",
+        "control"
+      ],
+      "started_at": "2026-11-19T14:36:24+00:00",
+      "run": 1
+    },
+    {
+      "ok": true,
+      "attempts": 1,
+      "transcript": "灵山大佛有多高？",
+      "display_text": "Thinking...",
+      "first_audio_ms": 6097.8,
+      "first_audio_after_submit_ms": 6080.1,
+      "audio_bytes": 139436,
+      "initial_message_types": [
+        "group-update",
+        "full-text",
+        "set-model-and-conf",
+        "group-update",
+        "control"
+      ],
+      "started_at": "2026-11-19T14:36:30+00:00",
+      "run": 2
+    },
+    {
+      "ok": true,
+      "attempts": 1,
+      "transcript": "灵山大佛有多高？",
+      "display_text": "Thinking...",
+      "first_audio_ms": 5976.3,
+      "first_audio_after_submit_ms": 5958.6,
+      "audio_bytes": 139436,
+      "initial_message_types": [
+        "group-update",
+        "full-text",
+        "set-model-and-conf",
+        "group-update",
+        "control"
+      ],
+      "started_at": "2026-11-19T14:36:38+00:00",
+      "run": 3
+    },
+    {
+      "ok": true,
+      "attempts": 1,
+      "transcript": "灵山大佛有多高？",
+      "display_text": "Thinking...",
+      "first_audio_ms": 5462.4,
+      "first_audio_after_submit_ms": 5444.0,
+      "audio_bytes": 139436,
+      "initial_message_types": [
+        "group-update",
+        "full-text",
+        "set-model-and-conf",
+        "group-update",
+        "control"
+      ],
+      "started_at": "2026-11-19T14:36:45+00:00",
+      "run": 4
+    },
+    {
+      "ok": true,
+      "attempts": 1,
+      "transcript": "灵山大佛有多高？",
+      "display_text": "Thinking...",
+      "first_audio_ms": 4986.9,
+      "first_audio_after_submit_ms": 4969.2,
+      "audio_bytes": 139436,
+      "initial_message_types": [
+        "group-update",
+        "full-text",
+        "set-model-and-conf",
+        "group-update",
+        "control"
+      ],
+      "started_at": "2026-11-19T14:36:52+00:00",
+      "run": 5
+    },
+    {
+      "ok": true,
+      "attempts": 1,
+      "transcript": "灵山大佛有多高？",
+      "display_text": "Thinking...",
+      "first_audio_ms": 5745.4,
+      "first_audio_after_submit_ms": 5727.6,
+      "audio_bytes": 139436,
+      "initial_message_types": [
+        "group-update",
+        "full-text",
+        "set-model-and-conf",
+        "group-update",
+        "control"
+      ],
+      "started_at": "2026-11-19T14:36:59+00:00",
+      "run": 6
+    },
+    {
+      "ok": true,
+      "attempts": 1,
+      "transcript": "灵山大佛有多高？",
+      "display_text": "Thinking...",
+      "first_audio_ms": 5117.0,
+      "first_audio_after_submit_ms": 5099.5,
+      "audio_bytes": 139436,
+      "initial_message_types": [
+        "group-update",
+        "full-text",
+        "set-model-and-conf",
+        "group-update",
+        "control"
+      ],
+      "started_at": "2026-11-19T14:37:06+00:00",
+      "run": 7
+    },
+    {
+      "ok": true,
+      "attempts": 1,
+      "transcript": "灵山大佛有多高？",
+      "display_text": "Thinking...",
+      "first_audio_ms": 5732.8,
+      "first_audio_after_submit_ms": 5714.9,
+      "audio_bytes": 139436,
+      "initial_message_types": [
+        "group-update",
+        "full-text",
+        "set-model-and-conf",
+        "group-update",
+        "control"
+      ],
+      "started_at": "2026-11-19T14:37:13+00:00",
+      "run": 8
+    },
+    {
+      "ok": true,
+      "attempts": 1,
+      "transcript": "灵山大佛有多高？",
+      "display_text": "Thinking...",
+      "first_audio_ms": 6433.0,
+      "first_audio_after_submit_ms": 6415.0,
+      "audio_bytes": 139436,
+      "initial_message_types": [
+        "group-update",
+        "full-text",
+        "set-model-and-conf",
+        "group-update",
+        "control"
+      ],
+      "started_at": "2026-11-19T14:37:20+00:00",
+      "run": 9
+    },
+    {
+      "ok": true,
+      "attempts": 1,
+      "transcript": "灵山大佛有多高？",
+      "display_text": "Thinking...",
+      "first_audio_ms": 5127.5,
+      "first_audio_after_submit_ms": 5109.0,
+      "audio_bytes": 139436,
+      "initial_message_types": [
+        "group-update",
+        "full-text",
+        "set-model-and-conf",
+        "group-update",
+        "control"
+      ],
+      "started_at": "2026-11-19T14:37:28+00:00",
+      "run": 10
+    },
+    {
+      "ok": true,
+      "attempts": 1,
+      "transcript": "灵山大佛有多高？",
+      "display_text": "Thinking...",
+      "first_audio_ms": 5081.3,
+      "first_audio_after_submit_ms": 5063.5,
+      "audio_bytes": 139436,
+      "initial_message_types": [
+        "group-update",
+        "full-text",
+        "set-model-and-conf",
+        "group-update",
+        "control"
+      ],
+      "started_at": "2026-11-19T14:37:35+00:00",
+      "run": 11
+    },
+    {
+      "ok": true,
+      "attempts": 1,
+      "transcript": "灵山大佛有多高？",
+      "display_text": "Thinking...",
+      "first_audio_ms": 5100.5,
+      "first_audio_after_submit_ms": 5082.5,
+      "audio_bytes": 139436,
+      "initial_message_types": [
+        "group-update",
+        "full-text",
+        "set-model-and-conf",
+        "group-update",
+        "control"
+      ],
+      "started_at": "2026-11-19T14:37:41+00:00",
+      "run": 12
+    },
+    {
+      "ok": true,
+      "attempts": 1,
+      "transcript": "灵山大佛有多高？",
+      "display_text": "Thinking...",
+      "first_audio_ms": 5115.9,
+      "first_audio_after_submit_ms": 5097.8,
+      "audio_bytes": 139436,
+      "initial_message_types": [
+        "group-update",
+        "full-text",
+        "set-model-and-conf",
+        "group-update",
+        "control"
+      ],
+      "started_at": "2026-11-19T14:37:48+00:00",
+      "run": 13
+    },
+    {
+      "ok": true,
+      "attempts": 1,
+      "transcript": "灵山大佛有多高？",
+      "display_text": "Thinking...",
+      "first_audio_ms": 5071.7,
+      "first_audio_after_submit_ms": 5053.7,
+      "audio_bytes": 139436,
+      "initial_message_types": [
+        "group-update",
+        "full-text",
+        "set-model-and-conf",
+        "group-update",
+        "control"
+      ],
+      "started_at": "2026-11-19T14:37:55+00:00",
+      "run": 14
+    },
+    {
+      "ok": true,
+      "attempts": 1,
+      "transcript": "灵山大佛有多高？",
+      "display_text": "Thinking...",
+      "first_audio_ms": 5208.0,
+      "first_audio_after_submit_ms": 5189.4,
+      "audio_bytes": 139436,
+      "initial_message_types": [
+        "group-update",
+        "full-text",
+        "set-model-and-conf",
+        "group-update",
+        "control"
+      ],
+      "started_at": "2026-11-19T14:38:01+00:00",
+      "run": 15
+    },
+    {
+      "ok": true,
+      "attempts": 1,
+      "transcript": "灵山大佛有多高？",
+      "display_text": "Thinking...",
+      "first_audio_ms": 4892.0,
+      "first_audio_after_submit_ms": 4873.4,
+      "audio_bytes": 139436,
+      "initial_message_types": [
+        "group-update",
+        "full-text",
+        "set-model-and-conf",
+        "group-update",
+        "control"
+      ],
+      "started_at": "2026-11-19T14:38:08+00:00",
+      "run": 16
+    },
+    {
+      "ok": true,
+      "attempts": 1,
+      "transcript": "灵山大佛有多高？",
+      "display_text": "Thinking...",
+      "first_audio_ms": 6237.3,
+      "first_audio_after_submit_ms": 6218.9,
+      "audio_bytes": 139436,
+      "initial_message_types": [
+        "group-update",
+        "full-text",
+        "set-model-and-conf",
+        "group-update",
+        "control"
+      ],
+      "started_at": "2026-11-19T14:38:14+00:00",
+      "run": 17
+    },
+    {
+      "ok": true,
+      "attempts": 1,
+      "transcript": "灵山大佛有多高？",
+      "display_text": "Thinking...",
+      "first_audio_ms": 5637.7,
+      "first_audio_after_submit_ms": 5619.2,
+      "audio_bytes": 139436,
+      "initial_message_types": [
+        "group-update",
+        "full-text",
+        "set-model-and-conf",
+        "group-update",
+        "control"
+      ],
+      "started_at": "2026-11-19T14:38:22+00:00",
+      "run": 18
+    },
+    {
+      "ok": true,
+      "attempts": 1,
+      "transcript": "灵山大佛有多高？",
+      "display_text": "Thinking...",
+      "first_audio_ms": 5728.9,
+      "first_audio_after_submit_ms": 5710.4,
+      "audio_bytes": 139436,
+      "initial_message_types": [
+        "group-update",
+        "full-text",
+        "set-model-and-conf",
+        "group-update",
+        "control"
+      ],
+      "started_at": "2026-11-19T14:38:29+00:00",
+      "run": 19
+    },
+    {
+      "ok": true,
+      "attempts": 1,
+      "transcript": "灵山大佛有多高？",
+      "display_text": "Thinking...",
+      "first_audio_ms": 5033.0,
+      "first_audio_after_submit_ms": 5015.2,
+      "audio_bytes": 139436,
+      "initial_message_types": [
+        "group-update",
+        "full-text",
+        "set-model-and-conf",
+        "group-update",
+        "control"
+      ],
+      "started_at": "2026-11-19T14:38:36+00:00",
+      "run": 20
+    },
+    {
+      "ok": true,
+      "attempts": 1,
+      "transcript": "灵山大佛有多高？",
+      "display_text": "Thinking...",
+      "first_audio_ms": 5410.0,
+      "first_audio_after_submit_ms": 5391.7,
+      "audio_bytes": 139436,
+      "initial_message_types": [
+        "group-update",
+        "full-text",
+        "set-model-and-conf",
+        "group-update",
+        "control"
+      ],
+      "started_at": "2026-11-19T14:38:43+00:00",
+      "run": 21
+    },
+    {
+      "ok": true,
+      "attempts": 1,
+      "transcript": "灵山大佛有多高？",
+      "display_text": "Thinking...",
+      "first_audio_ms": 5814.4,
+      "first_audio_after_submit_ms": 5796.3,
+      "audio_bytes": 139436,
+      "initial_message_types": [
+        "group-update",
+        "full-text",
+        "set-model-and-conf",
+        "group-update",
+        "control"
+      ],
+      "started_at": "2026-11-19T14:38:50+00:00",
+      "run": 22
+    },
+    {
+      "ok": true,
+      "attempts": 1,
+      "transcript": "灵山大佛有多高？",
+      "display_text": "Thinking...",
+      "first_audio_ms": 5738.7,
+      "first_audio_after_submit_ms": 5720.9,
+      "audio_bytes": 139436,
+      "initial_message_types": [
+        "group-update",
+        "full-text",
+        "set-model-and-conf",
+        "group-update",
+        "control"
+      ],
+      "started_at": "2026-11-19T14:38:57+00:00",
+      "run": 23
+    },
+    {
+      "ok": true,
+      "attempts": 1,
+      "transcript": "灵山大佛有多高？",
+      "display_text": "Thinking...",
+      "first_audio_ms": 5120.1,
+      "first_audio_after_submit_ms": 5102.1,
+      "audio_bytes": 139436,
+      "initial_message_types": [
+        "group-update",
+        "full-text",
+        "set-model-and-conf",
+        "group-update",
+        "control"
+      ],
+      "started_at": "2026-11-19T14:39:05+00:00",
+      "run": 24
+    },
+    {
+      "ok": true,
+      "attempts": 1,
+      "transcript": "灵山大佛有多高？",
+      "display_text": "Thinking...",
+      "first_audio_ms": 5046.6,
+      "first_audio_after_submit_ms": 5029.0,
+      "audio_bytes": 139436,
+      "initial_message_types": [
+        "group-update",
+        "full-text",
+        "set-model-and-conf",
+        "group-update",
+        "control"
+      ],
+      "started_at": "2026-11-19T14:39:11+00:00",
+      "run": 25
+    },
+    {
+      "ok": true,
+      "attempts": 1,
+      "transcript": "灵山大佛有多高？",
+      "display_text": "Thinking...",
+      "first_audio_ms": 5078.7,
+      "first_audio_after_submit_ms": 5060.3,
+      "audio_bytes": 139436,
+      "initial_message_types": [
+        "group-update",
+        "full-text",
+        "set-model-and-conf",
+        "group-update",
+        "control"
+      ],
+      "started_at": "2026-11-19T14:39:18+00:00",
+      "run": 26
+    },
+    {
+      "ok": true,
+      "attempts": 1,
+      "transcript": "灵山大佛有多高？",
+      "display_text": "Thinking...",
+      "first_audio_ms": 5606.8,
+      "first_audio_after_submit_ms": 5588.6,
+      "audio_bytes": 139436,
+      "initial_message_types": [
+        "group-update",
+        "full-text",
+        "set-model-and-conf",
+        "group-update",
+        "control"
+      ],
+      "started_at": "2026-11-19T14:39:24+00:00",
+      "run": 27
+    },
+    {
+      "ok": true,
+      "attempts": 1,
+      "transcript": "灵山大佛有多高？",
+      "display_text": "Thinking...",
+      "first_audio_ms": 4949.4,
+      "first_audio_after_submit_ms": 4931.8,
+      "audio_bytes": 139436,
+      "initial_message_types": [
+        "group-update",
+        "full-text",
+        "set-model-and-conf",
+        "group-update",
+        "control"
+      ],
+      "started_at": "2026-11-19T14:39:31+00:00",
+      "run": 28
+    },
+    {
+      "ok": true,
+      "attempts": 1,
+      "transcript": "灵山大佛有多高？",
+      "display_text": "Thinking...",
+      "first_audio_ms": 5945.7,
+      "first_audio_after_submit_ms": 5928.0,
+      "audio_bytes": 139436,
+      "initial_message_types": [
+        "group-update",
+        "full-text",
+        "set-model-and-conf",
+        "group-update",
+        "control"
+      ],
+      "started_at": "2026-11-19T14:39:38+00:00",
+      "run": 29
+    },
+    {
+      "ok": true,
+      "attempts": 1,
+      "transcript": "灵山大佛有多高？",
+      "display_text": "Thinking...",
+      "first_audio_ms": 5183.3,
+      "first_audio_after_submit_ms": 5164.5,
+      "audio_bytes": 139436,
+      "initial_message_types": [
+        "group-update",
+        "full-text",
+        "set-model-and-conf",
+        "group-update",
+        "control"
+      ],
+      "started_at": "2026-11-19T14:39:45+00:00",
+      "run": 30
+    }
+  ]
+}
