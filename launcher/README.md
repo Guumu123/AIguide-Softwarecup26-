@@ -13,15 +13,30 @@
 1. 双击项目根目录的 `数字人控制台.exe`。
 2. 点击“数字人服务”右侧开关，程序会自动启动知识服务和数字人。
 3. 数字人就绪后会自动打开 `http://127.0.0.1:12393`。
-4. “启动全部”会同时拉起知识服务、数字人和管理后台。
-5. 关闭控制台窗口只会关闭程序本身，不会停止已经启动的服务。
+4. “Dify 知识库”卡片会检测 `http://127.0.0.1`；点击“启动”时，必要时自动启动
+   Docker Desktop、执行 `docker compose up -d` 并等待 Web 就绪。
+5. “启动全部”会同时拉起知识服务、数字人、管理后台和 Dify 知识库。
+6. 关闭控制台窗口只会关闭程序本身，不会停止已经启动的服务。
 
 ## 状态说明
 
 - 绿色“运行中”表示端口正在监听。
 - 点击“打开”直接访问对应页面。
 - 点击“停止”会结束对应端口上的演示服务。
-- 日志位于 `logs\demo\console-backend.log`、`console-avatar.log`、`console-admin.log`。
+- Dify 的“停止”执行 `docker compose stop`，只停止知识库容器，不删除
+  Weaviate、PostgreSQL 数据卷，也不会退出 Docker Desktop。
+- 日志位于 `logs\demo\console-backend.log`、`console-avatar.log`、
+  `console-admin.log` 和 `console-dify.log`。
+
+## Dify 运行要求
+
+- Docker Desktop 已安装；启动器优先从 `PATH` 查找 `docker.exe`，找不到时使用
+  `C:\Program Files\Docker\Docker\resources\bin\docker.exe`。
+- Dify Compose 目录存在：`guide-pwa\infra\dify\docker\docker-compose.yaml`。
+- Dify 首次部署、模型配置和 Dataset Key 见
+  [`../技术文档/12_Dify知识库部署与验证.md`](../技术文档/12_Dify知识库部署与验证.md)。
+- Docker 引擎最多等待 180 秒，Dify Web 最多等待 180 秒。冷启动期间控制台会
+  显示当前阶段，不应重复点击。
 
 ## 重新构建
 
@@ -53,5 +68,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\launcher\make-icon.ps1
 1. 确认 `app-v2\.venv\Scripts\python.exe` 和 `guide-pwa\backend\.venv\Scripts\python.exe` 存在。
 2. 确认 `guide-pwa\admin\node_modules` 已安装。
 3. 点击“查看日志”，查看最近一次启动输出。
-4. 如果提示端口被占用，可先用“停止全部”释放 `8000`、`12393`、`5174`。
+4. 如果提示端口被占用，可先用“停止全部”释放 `8000`、`12393`、`5174`、`80`。
 5. 如果程序被 Windows 安全策略拦截，右键 `数字人控制台.exe`，打开“属性”，勾选“解除锁定”后再运行。
+6. Dify 启动失败时，检查 `console-dify.log`、Docker Desktop 是否正常启动，
+   以及在 Dify Compose 目录执行 `docker compose ps` 的结果。

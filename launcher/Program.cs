@@ -74,6 +74,9 @@ namespace ScenicGuideLauncher
         private readonly string _avatarRoot;
         private readonly string _avatarPython;
         private readonly string _adminRoot;
+        private readonly string _difyComposeRoot;
+        private readonly string _dockerExe;
+        private readonly string _dockerDesktopExe;
 
         private readonly System.Windows.Forms.Timer _statusTimer;
         private readonly SwitchControl _avatarSwitch;
@@ -83,6 +86,7 @@ namespace ScenicGuideLauncher
         private readonly ServiceRow _backendRow;
         private readonly ServiceRow _avatarRow;
         private readonly ServiceRow _adminRow;
+        private readonly ServiceRow _difyRow;
         private readonly Button _startAllButton;
         private readonly Button _stopAllButton;
         private readonly Dictionary<int, Process> _launched;
@@ -100,6 +104,15 @@ namespace ScenicGuideLauncher
             _avatarRoot = Path.Combine(_root, "app-v2");
             _avatarPython = Path.Combine(_avatarRoot, ".venv", "Scripts", "python.exe");
             _adminRoot = Path.Combine(_root, "guide-pwa", "admin");
+            _difyComposeRoot = Path.Combine(
+                _root,
+                "guide-pwa",
+                "infra",
+                "dify",
+                "docker"
+            );
+            _dockerExe = FindDockerExecutable();
+            _dockerDesktopExe = FindDockerDesktopExecutable(_dockerExe);
             _launched = new Dictionary<int, Process>();
             _launchLock = new object();
             _lastError = string.Empty;
@@ -107,7 +120,7 @@ namespace ScenicGuideLauncher
             Directory.CreateDirectory(_logDir);
 
             Text = "数字人控制台";
-            ClientSize = new Size(820, 704);
+            ClientSize = new Size(820, 792);
             StartPosition = FormStartPosition.CenterScreen;
             FormBorderStyle = FormBorderStyle.FixedSingle;
             MaximizeBox = false;
@@ -231,34 +244,51 @@ namespace ScenicGuideLauncher
             _adminRow.OpenClicked += delegate { OpenUrl("http://127.0.0.1:5174"); };
             Controls.Add(_adminRow);
 
+            _difyRow = new ServiceRow(
+                "Dify 知识库",
+                "文档解析、混合检索与引用 · 127.0.0.1:80",
+                80,
+                Color.FromArgb(14, 116, 144)
+            );
+            _difyRow.SetBounds(28, 586, 764, 78);
+            _difyRow.ActionClicked += async delegate
+            {
+                if (PortHelper.IsListening(80))
+                    await StopDifyAsync();
+                else
+                    await StartDifyOnlyAsync();
+            };
+            _difyRow.OpenClicked += delegate { OpenUrl("http://127.0.0.1"); };
+            Controls.Add(_difyRow);
+
             _startAllButton = MakeActionButton("启动全部", Color.FromArgb(13, 148, 136), Color.White);
-            _startAllButton.SetBounds(28, 594, 150, 42);
+            _startAllButton.SetBounds(28, 682, 150, 42);
             _startAllButton.Click += async delegate { await StartAllAsync(true); };
             Controls.Add(_startAllButton);
 
             _stopAllButton = MakeActionButton("停止全部", Color.White, Color.FromArgb(190, 18, 60));
             _stopAllButton.FlatAppearance.BorderSize = 1;
             _stopAllButton.FlatAppearance.BorderColor = Color.FromArgb(251, 113, 133);
-            _stopAllButton.SetBounds(190, 594, 150, 42);
+            _stopAllButton.SetBounds(190, 682, 150, 42);
             _stopAllButton.Click += async delegate { await StopAllAsync(); };
             Controls.Add(_stopAllButton);
 
             Button logsButton = MakeActionButton("查看日志", Color.FromArgb(241, 245, 249), Color.FromArgb(51, 65, 85));
-            logsButton.SetBounds(352, 594, 118, 42);
+            logsButton.SetBounds(352, 682, 118, 42);
             logsButton.Click += delegate { OpenLogs(); };
             Controls.Add(logsButton);
 
             Label closeTip = MakeLabel("关闭控制台窗口不会停止服务", 8.7F, FontStyle.Regular, Color.FromArgb(100, 116, 139));
-            closeTip.SetBounds(486, 603, 306, 22);
+            closeTip.SetBounds(486, 691, 306, 22);
             Controls.Add(closeTip);
 
             _footerStatus = MakeLabel("就绪", 8.5F, FontStyle.Regular, Color.FromArgb(100, 116, 139));
-            _footerStatus.SetBounds(30, 654, 470, 20);
+            _footerStatus.SetBounds(30, 742, 470, 20);
             Controls.Add(_footerStatus);
 
             _busyLabel = MakeLabel(string.Empty, 8.5F, FontStyle.Bold, Color.FromArgb(13, 148, 136));
             _busyLabel.TextAlign = ContentAlignment.MiddleRight;
-            _busyLabel.SetBounds(520, 654, 272, 20);
+            _busyLabel.SetBounds(520, 742, 272, 20);
             Controls.Add(_busyLabel);
 
             _statusTimer = new System.Windows.Forms.Timer();
@@ -429,6 +459,40 @@ namespace ScenicGuideLauncher
                 OpenUrl("http://127.0.0.1:5174");
         }
 
+        private async Task StartDifyOnlyAsync()
+        {
+            if (_busy)
+                return;
+            SetBusy(true, "正在启动 Dify 知识库...");
+            bool ready = await Task.Run(() => EnsureDify(out _lastError));
+            if (!ready)
+            {
+                SetBusy(false, "Dify 知识库启动失败");
+                ShowFailure("Dify 知识库启动失败", _lastError, Path.Combine(_logDir, "console-dify.log"));
+                return;
+            }
+            SetBusy(false, "Dify 知识库已就绪");
+            RefreshStatus(true);
+        }
+
+        private async Task StopDifyAsync()
+        {
+            if (_busy)
+                return;
+
+            string error = string.Empty;
+            SetBusy(true, "正在停止 Dify 知识库...");
+            bool stopped = await Task.Run(() => StopDify(out error));
+            if (!stopped)
+            {
+                SetBusy(false, "Dify 知识库未能停止");
+                ShowFailure("Dify 知识库停止失败", error, Path.Combine(_logDir, "console-dify.log"));
+                return;
+            }
+            SetBusy(false, "Dify 知识库已停止");
+            RefreshStatus(true);
+        }
+
         private async Task StartAllAsync(bool openPages)
         {
             if (_busy)
@@ -461,7 +525,9 @@ namespace ScenicGuideLauncher
                 return;
             }
 
-            SetBusy(false, "全部服务已就绪");
+            SetBusy(true, "正在启动 Dify 知识库...");
+            bool difyReady = await Task.Run(() => EnsureDify(out _lastError));
+            SetBusy(false, difyReady ? "全部服务已就绪" : "核心服务已就绪，Dify 未就绪");
             RefreshStatus(true);
             if (openPages)
             {
@@ -469,6 +535,8 @@ namespace ScenicGuideLauncher
                 await Task.Delay(250);
                 OpenUrl("http://127.0.0.1:5174");
             }
+            if (!difyReady)
+                ShowFailure("Dify 知识库启动失败", _lastError, Path.Combine(_logDir, "console-dify.log"));
         }
 
         private async Task StopAllAsync()
@@ -476,6 +544,9 @@ namespace ScenicGuideLauncher
             if (_busy)
                 return;
 
+            string difyError = string.Empty;
+            SetBusy(true, "正在停止 Dify 知识库...");
+            bool difyStopped = await Task.Run(() => StopDify(out difyError));
             SetBusy(true, "正在停止数字人...");
             bool avatarStopped = await Task.Run(() => StopPort(12393));
             SetBusy(true, "正在停止管理后台...");
@@ -483,7 +554,7 @@ namespace ScenicGuideLauncher
             SetBusy(true, "正在停止知识服务...");
             bool backendStopped = await Task.Run(() => StopPort(8000));
 
-            if (avatarStopped && adminStopped && backendStopped)
+            if (difyStopped && avatarStopped && adminStopped && backendStopped)
                 SetBusy(false, "全部服务已停止");
             else
                 SetBusy(false, "部分服务未能停止，请查看日志");
@@ -585,6 +656,359 @@ namespace ScenicGuideLauncher
             if (process == null)
                 return false;
             return WaitForPort(5174, process, 60, out error);
+        }
+
+        private bool EnsureDify(out string error)
+        {
+            error = string.Empty;
+            if (IsDifyWebReady())
+            {
+                AppendDifyLog("Dify Web 已就绪，无需启动容器。");
+                return true;
+            }
+
+            string composeFile = Path.Combine(_difyComposeRoot, "docker-compose.yaml");
+            if (!File.Exists(composeFile))
+            {
+                error =
+                    "缺少 Dify Compose 文件：\r\n" + composeFile +
+                    "\r\n\r\n请按技术文档 12 完成 Dify 首次部署。";
+                return false;
+            }
+            if (string.IsNullOrEmpty(_dockerExe) || !File.Exists(_dockerExe))
+            {
+                error =
+                    "未找到 docker.exe。请安装 Docker Desktop，或将其加入 PATH。";
+                return false;
+            }
+
+            CommandResult engine = RunCommand(
+                _dockerExe,
+                "info --format \"{{.ServerVersion}}\"",
+                _difyComposeRoot,
+                15
+            );
+            if (engine.ExitCode != 0)
+            {
+                if (string.IsNullOrEmpty(_dockerDesktopExe) || !File.Exists(_dockerDesktopExe))
+                {
+                    error =
+                        "Docker 引擎未运行，且未找到 Docker Desktop：\r\n" +
+                        (_dockerDesktopExe ?? string.Empty);
+                    return false;
+                }
+                try
+                {
+                    ProcessStartInfo info = new ProcessStartInfo();
+                    info.FileName = _dockerDesktopExe;
+                    info.WorkingDirectory = Path.GetDirectoryName(_dockerDesktopExe);
+                    info.UseShellExecute = true;
+                    info.WindowStyle = ProcessWindowStyle.Hidden;
+                    Process.Start(info);
+                }
+                catch (Exception ex)
+                {
+                    error = "无法启动 Docker Desktop：\r\n" + ex.Message;
+                    return false;
+                }
+
+                if (!WaitForDockerEngine(180, out error))
+                    return false;
+                AppendDifyLog("Docker 引擎已就绪。");
+            }
+
+            AppendDifyLog("执行 docker compose up -d。");
+            CommandResult compose = RunCommand(
+                _dockerExe,
+                "compose up -d",
+                _difyComposeRoot,
+                300
+            );
+            AppendDifyLog(
+                "docker compose up -d" +
+                "\r\n退出码：" + compose.ExitCode +
+                (compose.TimedOut ? "（超时）" : string.Empty) + "\r\n" +
+                compose.Output
+            );
+            if (compose.ExitCode != 0 || compose.TimedOut)
+            {
+                error =
+                    "docker compose up -d 执行失败（退出码 " + compose.ExitCode + "）。\r\n" +
+                    TrimCommandOutput(compose.Output, 3000);
+                return false;
+            }
+
+            if (!WaitForDifyWeb(180, out error))
+            {
+                error +=
+                    "\r\n\r\n请打开 logs\\demo\\console-dify.log，" +
+                    "或在 Dify Compose 目录执行 docker compose ps 检查容器。";
+                return false;
+            }
+            return true;
+        }
+
+        private bool StopDify(out string error)
+        {
+            error = string.Empty;
+            if (!PortHelper.IsListening(80))
+                return true;
+            if (string.IsNullOrEmpty(_dockerExe) || !File.Exists(_dockerExe))
+            {
+                error = "未找到 docker.exe，无法停止 Dify 容器。";
+                return false;
+            }
+
+            CommandResult engine = RunCommand(
+                _dockerExe,
+                "info --format \"{{.ServerVersion}}\"",
+                _difyComposeRoot,
+                15
+            );
+            if (engine.ExitCode != 0)
+            {
+                error =
+                    "Docker 引擎未运行，无法停止 Dify 容器。\r\n" +
+                    TrimCommandOutput(engine.Output, 1500);
+                return false;
+            }
+
+            CommandResult compose = RunCommand(
+                _dockerExe,
+                "compose stop",
+                _difyComposeRoot,
+                180
+            );
+            AppendDifyLog(
+                "docker compose stop" +
+                "\r\n退出码：" + compose.ExitCode +
+                (compose.TimedOut ? "（超时）" : string.Empty) + "\r\n" +
+                compose.Output
+            );
+            if (compose.ExitCode != 0 || compose.TimedOut)
+            {
+                error =
+                    "docker compose stop 执行失败（退出码 " + compose.ExitCode + "）。\r\n" +
+                    TrimCommandOutput(compose.Output, 2500);
+                return false;
+            }
+
+            DateTime deadline = DateTime.Now.AddSeconds(30);
+            while (DateTime.Now < deadline)
+            {
+                if (!PortHelper.IsListening(80))
+                    return true;
+                Thread.Sleep(500);
+            }
+            error = "Dify 容器已执行停止命令，但端口 80 仍在监听。";
+            return false;
+        }
+
+        private bool WaitForDockerEngine(int seconds, out string error)
+        {
+            DateTime deadline = DateTime.Now.AddSeconds(seconds);
+            CommandResult last = null;
+            while (DateTime.Now < deadline)
+            {
+                last = RunCommand(
+                    _dockerExe,
+                    "info --format \"{{.ServerVersion}}\"",
+                    _difyComposeRoot,
+                    15
+                );
+                if (last.ExitCode == 0)
+                {
+                    error = string.Empty;
+                    return true;
+                }
+                Thread.Sleep(3000);
+            }
+
+            error =
+                "等待 Docker 引擎就绪超时（" + seconds + " 秒）。\r\n" +
+                "请检查 Docker Desktop 是否提示 WSL、虚拟化或磁盘空间错误。" +
+                (last == null ? string.Empty : "\r\n" + TrimCommandOutput(last.Output, 2000));
+            return false;
+        }
+
+        private bool WaitForDifyWeb(int seconds, out string error)
+        {
+            DateTime deadline = DateTime.Now.AddSeconds(seconds);
+            DateTime nextLog = DateTime.Now;
+            string lastReason = "尚未收到响应";
+            while (DateTime.Now < deadline)
+            {
+                string reason;
+                if (IsDifyWebReady(out reason))
+                {
+                    AppendDifyLog("Dify Web 已就绪：" + reason);
+                    error = string.Empty;
+                    return true;
+                }
+                lastReason = reason;
+                if (DateTime.Now >= nextLog)
+                {
+                    AppendDifyLog("等待 Dify Web：" + reason);
+                    nextLog = DateTime.Now.AddSeconds(10);
+                }
+                Thread.Sleep(1500);
+            }
+
+            error =
+                "等待 Dify Web 就绪超时（" + seconds + " 秒）。\r\n" +
+                "最后探测结果：" + lastReason;
+            return false;
+        }
+
+        private static bool IsDifyWebReady()
+        {
+            string reason;
+            return IsDifyWebReady(out reason);
+        }
+
+        private static bool IsDifyWebReady(out string reason)
+        {
+            reason = string.Empty;
+            HttpWebRequest request = null;
+            try
+            {
+                request = (HttpWebRequest)WebRequest.Create("http://127.0.0.1/");
+                request.Method = "GET";
+                request.Timeout = 3000;
+                request.ReadWriteTimeout = 3000;
+                request.AllowAutoRedirect = true;
+                request.UserAgent = "ScenicGuideLauncher/1.0";
+
+                IAsyncResult pending = request.BeginGetResponse(null, null);
+                if (!pending.AsyncWaitHandle.WaitOne(5000))
+                {
+                    request.Abort();
+                    reason = "HTTP 请求超过 5 秒";
+                    return false;
+                }
+                try
+                {
+                    using (HttpWebResponse response = (HttpWebResponse)request.EndGetResponse(pending))
+                    {
+                        int status = (int)response.StatusCode;
+                        reason = "HTTP " + status;
+                        return status >= 200 && status < 400;
+                    }
+                }
+                finally
+                {
+                    pending.AsyncWaitHandle.Close();
+                }
+            }
+            catch (WebException ex)
+            {
+                reason = "WebException " + ex.Status + "：" + ex.Message;
+                HttpWebResponse response = ex.Response as HttpWebResponse;
+                if (response != null)
+                {
+                    int status = (int)response.StatusCode;
+                    reason = "HTTP " + status;
+                    response.Dispose();
+                    return status >= 200 && status < 400;
+                }
+                return false;
+            }
+            catch (Exception ex)
+            {
+                if (request != null)
+                    request.Abort();
+                reason = ex.GetType().Name + "：" + ex.Message;
+                return false;
+            }
+        }
+
+        private static CommandResult RunCommand(
+            string executable,
+            string arguments,
+            string workingDirectory,
+            int timeoutSeconds
+        )
+        {
+            CommandResult result = new CommandResult();
+            StringBuilder output = new StringBuilder();
+            object outputLock = new object();
+            try
+            {
+                ProcessStartInfo info = new ProcessStartInfo();
+                info.FileName = executable;
+                info.Arguments = arguments;
+                info.WorkingDirectory = workingDirectory;
+                info.UseShellExecute = false;
+                info.CreateNoWindow = true;
+                info.WindowStyle = ProcessWindowStyle.Hidden;
+                info.RedirectStandardOutput = true;
+                info.RedirectStandardError = true;
+                info.StandardOutputEncoding = Encoding.UTF8;
+                info.StandardErrorEncoding = Encoding.UTF8;
+
+                using (Process process = new Process())
+                {
+                    process.StartInfo = info;
+                    DataReceivedEventHandler append = delegate(object sender, DataReceivedEventArgs e)
+                    {
+                        if (e.Data == null)
+                            return;
+                        lock (outputLock)
+                            output.AppendLine(e.Data);
+                    };
+                    process.OutputDataReceived += append;
+                    process.ErrorDataReceived += append;
+                    process.Start();
+                    process.BeginOutputReadLine();
+                    process.BeginErrorReadLine();
+
+                    if (!process.WaitForExit(timeoutSeconds * 1000))
+                    {
+                        result.TimedOut = true;
+                        KillTree(process.Id);
+                        process.WaitForExit(5000);
+                    }
+                    else
+                    {
+                        process.WaitForExit();
+                    }
+                    result.ExitCode = process.HasExited ? process.ExitCode : -1;
+                }
+            }
+            catch (Exception ex)
+            {
+                result.ExitCode = -1;
+                lock (outputLock)
+                    output.AppendLine(ex.Message);
+            }
+            lock (outputLock)
+                result.Output = output.ToString().Trim();
+            return result;
+        }
+
+        private static string TrimCommandOutput(string value, int maxLength)
+        {
+            if (string.IsNullOrEmpty(value))
+                return "命令未返回输出。";
+            if (value.Length <= maxLength)
+                return value;
+            return value.Substring(value.Length - maxLength);
+        }
+
+        private void AppendDifyLog(string text)
+        {
+            try
+            {
+                File.AppendAllText(
+                    Path.Combine(_logDir, "console-dify.log"),
+                    "\r\n===== " + DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss") + " =====\r\n" +
+                    text + "\r\n",
+                    new UTF8Encoding(true)
+                );
+            }
+            catch
+            {
+            }
         }
 
         private Process LaunchService(string name, string executable, string arguments, string workingDirectory, out string error)
@@ -726,10 +1150,12 @@ namespace ScenicGuideLauncher
             bool backend = PortHelper.IsListening(8000);
             bool avatar = PortHelper.IsListening(12393);
             bool admin = PortHelper.IsListening(5174);
+            bool dify = PortHelper.IsListening(80);
 
             _backendRow.SetRunning(backend);
             _avatarRow.SetRunning(avatar);
             _adminRow.SetRunning(admin);
+            _difyRow.SetRunning(dify);
 
             if (!_busy)
             {
@@ -742,13 +1168,14 @@ namespace ScenicGuideLauncher
                     : Color.FromArgb(100, 116, 139);
                 _footerStatus.Text = "知识服务 " + (backend ? "运行中" : "已停止") +
                     "   |   数字人 " + (avatar ? "运行中" : "已停止") +
-                    "   |   管理后台 " + (admin ? "运行中" : "已停止");
+                    "   |   管理后台 " + (admin ? "运行中" : "已停止") +
+                    "   |   Dify " + (dify ? "运行中" : "已停止");
             }
 
             if (!_busy)
             {
-                _startAllButton.Enabled = !(backend && avatar && admin);
-                _stopAllButton.Enabled = backend || avatar || admin;
+                _startAllButton.Enabled = !(backend && avatar && admin && dify);
+                _stopAllButton.Enabled = backend || avatar || admin || dify;
             }
         }
 
@@ -759,6 +1186,7 @@ namespace ScenicGuideLauncher
             _backendRow.SetBusy(busy);
             _avatarRow.SetBusy(busy);
             _adminRow.SetBusy(busy);
+            _difyRow.SetBusy(busy);
             _startAllButton.Enabled = !busy;
             _stopAllButton.Enabled = !busy;
             _busyLabel.Text = busy ? message : string.Empty;
@@ -815,7 +1243,50 @@ namespace ScenicGuideLauncher
                 return "backend";
             if (port == 12393)
                 return "avatar";
+            if (port == 80)
+                return "dify";
             return "admin";
+        }
+
+        private static string FindDockerExecutable()
+        {
+            string onPath = FindOnPath("docker.exe");
+            if (!string.IsNullOrEmpty(onPath))
+                return onPath;
+
+            string fallback = Path.Combine(
+                Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles),
+                "Docker",
+                "Docker",
+                "resources",
+                "bin",
+                "docker.exe"
+            );
+            return File.Exists(fallback) ? fallback : string.Empty;
+        }
+
+        private static string FindDockerDesktopExecutable(string dockerExe)
+        {
+            if (!string.IsNullOrEmpty(dockerExe))
+            {
+                string bin = Path.GetDirectoryName(dockerExe);
+                if (!string.IsNullOrEmpty(bin))
+                {
+                    string fromCli = Path.GetFullPath(
+                        Path.Combine(bin, "..", "..", "Docker Desktop.exe")
+                    );
+                    if (File.Exists(fromCli))
+                        return fromCli;
+                }
+            }
+
+            string fallback = Path.Combine(
+                Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles),
+                "Docker",
+                "Docker",
+                "Docker Desktop.exe"
+            );
+            return File.Exists(fallback) ? fallback : string.Empty;
         }
 
         private static string FindOnPath(string fileName)
@@ -881,6 +1352,13 @@ namespace ScenicGuideLauncher
             {
                 MessageBox.Show("无法打开日志目录：\r\n" + ex.Message, "错误", MessageBoxButtons.OK, MessageBoxIcon.Error);
             }
+        }
+
+        private sealed class CommandResult
+        {
+            public int ExitCode;
+            public bool TimedOut;
+            public string Output = string.Empty;
         }
     }
 

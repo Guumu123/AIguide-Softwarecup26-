@@ -1,0 +1,77 @@
+[
+  {
+    "id": "q001",
+    "question": "灵山大佛通高多少米？",
+    "transcript_groups": [["灵山"], ["大佛"], ["多少"]],
+    "answer_groups": [["88米", "88 米", "八十八米"]],
+    "source_fact": "buddha-height"
+  },
+  {
+    "id": "q005",
+    "question": "灵山大佛含台基总高多少米？",
+    "transcript_groups": [["灵山"], ["大佛"], ["台基"], ["多少"]],
+    "answer_groups": [["101.5米", "101.5 米"]],
+    "source_fact": "buddha-base"
+  },
+  {
+    "id": "q007",
+    "question": "灵山大佛用了多少吨铜？",
+    "transcript_groups": [["灵山"], ["大佛"], ["多少"], ["铜"]],
+    "answer_groups": [["725吨", "725 吨"]],
+    "source_fact": "buddha-copper"
+  },
+  {
+    "id": "q009",
+    "question": "灵山大佛有多少级登云道？",
+    "transcript_groups": [["灵山"], ["大佛"], ["多少"], ["登云道"]],
+    "answer_groups": [["216级", "216 级", "216"]],
+    "source_fact": "buddha-steps"
+  },
+  {
+    "id": "q013",
+    "question": "灵山大照壁有多长？",
+    "transcript_groups": [["灵山"], ["大照壁"], ["多长"]],
+    "answer_groups": [["39.8米", "39.8 米"]],
+    "source_fact": "zhaobi-length"
+  },
+  {
+    "id": "q017",
+    "question": "五明桥一共有几座桥？",
+    "transcript_groups": [["五明桥"], ["几座桥"]],
+    "answer_groups": [["5座", "五座", "5 座"]],
+    "source_fact": "wuming-bridges"
+  },
+  {
+    "id": "q037",
+    "question": "九龙灌浴中央的鎏金太子佛多高？",
+    "transcript_groups": [["九龙灌浴"], ["太子佛"], ["多高"]],
+    "answer_groups": [["7.2米", "7.2 米"]],
+    "source_fact": "jiulong-prince"
+  },
+  {
+    "id": "q041",
+    "question": "九龙灌浴平日有哪些表演场次？",
+    "transcript_groups": [["九龙灌浴"], ["表演场次"]],
+    "answer_groups": [
+      ["10:00", "10点"],
+      ["11:30", "11点30"],
+      ["13:30", "13点30"],
+      ["15:00", "15点"]
+    ],
+    "source_fact": "jiulong-times"
+  },
+  {
+    "id": "q047",
+    "question": "祥符禅寺的祥符禅钟有多重？",
+    "transcript_groups": [["祥符禅寺"], ["祥符禅钟"], ["多重"]],
+    "answer_groups": [["12.8吨", "12.8 吨"]],
+    "source_fact": "xiangfu-bell"
+  },
+  {
+    "id": "q051",
+    "question": "阿育王柱通高多少米？",
+    "transcript_groups": [["阿育王柱"], ["多少"]],
+    "answer_groups": [["16.9米", "16.9 米"]],
+    "source_fact": "ashoka-height"
+  }
+]

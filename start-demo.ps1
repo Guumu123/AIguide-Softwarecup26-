@@ -1,6 +1,7 @@
 [CmdletBinding()]
 param(
-    [switch]$NoBrowser
+    [switch]$NoBrowser,
+    [switch]$SkipDify
 )
 
 $ErrorActionPreference = "Stop"
@@ -50,6 +51,110 @@ function Start-DemoProcess {
         -RedirectStandardError $stderr `
         -PassThru
     Write-Host "[start] $Name (PID $($process.Id))"
+}
+
+function Test-DifyWeb {
+    try {
+        $response = Invoke-WebRequest `
+            -UseBasicParsing `
+            -Uri "http://127.0.0.1/" `
+            -TimeoutSec 3 `
+            -ErrorAction Stop
+        return $response.StatusCode -ge 200 -and $response.StatusCode -lt 400
+    }
+    catch {
+        return $false
+    }
+}
+
+function Test-DockerEngine {
+    param([string]$DockerPath = "docker.exe")
+    & $DockerPath info *> $null
+    return $LASTEXITCODE -eq 0
+}
+
+function Wait-DifyWeb {
+    param([int]$Seconds = 180)
+    $deadline = (Get-Date).AddSeconds($Seconds)
+    while ((Get-Date) -lt $deadline) {
+        if (Test-DifyWeb) {
+            return $true
+        }
+        Start-Sleep -Seconds 2
+    }
+    return $false
+}
+
+function Start-Dify {
+    if (Test-DifyWeb) {
+        Write-Host "[skip] Dify already ready at http://127.0.0.1"
+        return $true
+    }
+
+    $composeRoot = Join-Path $root "guide-pwa\infra\dify\docker"
+    $composeFile = Join-Path $composeRoot "docker-compose.yaml"
+    if (-not (Test-Path -LiteralPath $composeFile)) {
+        Write-Warning "Dify Compose file not found: $composeFile"
+        return $false
+    }
+
+    $dockerCommand = Get-Command docker.exe -ErrorAction SilentlyContinue
+    $dockerPath = if ($dockerCommand) { $dockerCommand.Source } else { $null }
+    if (-not $dockerPath) {
+        $dockerFallback = Join-Path $env:ProgramFiles "Docker\Docker\resources\bin\docker.exe"
+        if (Test-Path -LiteralPath $dockerFallback) {
+            $dockerPath = $dockerFallback
+        }
+    }
+    if (-not $dockerPath) {
+        Write-Warning "docker.exe not found. Install Docker Desktop or add it to PATH."
+        return $false
+    }
+
+    if (-not (Test-DockerEngine -DockerPath $dockerPath)) {
+        $dockerDesktop = Join-Path $env:ProgramFiles "Docker\Docker\Docker Desktop.exe"
+        if (-not (Get-Process -Name "Docker Desktop" -ErrorAction SilentlyContinue)) {
+            if (-not (Test-Path -LiteralPath $dockerDesktop)) {
+                Write-Warning "Docker Desktop not found: $dockerDesktop"
+                return $false
+            }
+            Write-Host "[start] Docker Desktop"
+            Start-Process -FilePath $dockerDesktop -WindowStyle Hidden
+        }
+
+        Write-Host "[wait] Docker engine (max 180 seconds)"
+        $deadline = (Get-Date).AddSeconds(180)
+        while ((Get-Date) -lt $deadline -and -not (Test-DockerEngine -DockerPath $dockerPath)) {
+            Start-Sleep -Seconds 3
+        }
+        if (-not (Test-DockerEngine -DockerPath $dockerPath)) {
+            Write-Warning "Docker engine did not become ready."
+            return $false
+        }
+    }
+
+    Write-Host "[start] Dify containers"
+    Push-Location -LiteralPath $composeRoot
+    try {
+        $difyLog = Join-Path $logDir "console-dify.log"
+        & $dockerPath compose up -d 2>&1 |
+            Tee-Object -FilePath $difyLog -Append
+        if ($LASTEXITCODE -ne 0) {
+            Write-Warning "docker compose up -d failed with exit code $LASTEXITCODE."
+            return $false
+        }
+    }
+    finally {
+        Pop-Location
+    }
+
+    Write-Host "[wait] Dify Web (max 180 seconds)"
+    if (-not (Wait-DifyWeb -Seconds 180)) {
+        Write-Warning "Dify Web did not become ready. Check $difyLog."
+        return $false
+    }
+    Write-Host "[ready] Dify at http://127.0.0.1"
+    return $true
 }
 
 $backendRoot = Join-Path $root "guide-pwa\backend"
@@ -110,6 +215,14 @@ foreach ($port in $ports) {
     }
 }
 
+$difyReady = $null
+if ($SkipDify) {
+    Write-Host "[skip] Dify disabled by -SkipDify"
+}
+else {
+    $difyReady = Start-Dify
+}
+
 $envFile = Join-Path $root "guide-pwa\.env"
 $omniConfigured = $false
 if (Test-Path $envFile) {
@@ -124,6 +237,7 @@ Write-Host "Digital human : http://127.0.0.1:12393"
 Write-Host "Admin console : http://127.0.0.1:5174"
 Write-Host "Knowledge API : http://127.0.0.1:8000/docs"
 Write-Host "Qwen3-Omni    : $(if ($omniConfigured) { 'configured' } else { 'local fallback' })"
+Write-Host "Dify          : $(if ($null -eq $difyReady) { 'skipped' } elseif ($difyReady) { 'ready at http://127.0.0.1' } else { 'unavailable; local fallback' })"
 Write-Host "Logs          : $logDir"
 
 if (-not $NoBrowser) {

@@ -10,6 +10,8 @@ import pytest
 TEST_ROOT = Path(tempfile.mkdtemp(prefix="guide-pwa-tests-"))
 os.environ["GUIDE_DB_PATH"] = ":memory:"
 os.environ["LOCAL_KNOWLEDGE_DIR"] = str(TEST_ROOT / "knowledge")
+os.environ["DIFY_API_KEY"] = ""
+os.environ["DIFY_DATASET_ID"] = ""
 
 
 @pytest.fixture(autouse=True)

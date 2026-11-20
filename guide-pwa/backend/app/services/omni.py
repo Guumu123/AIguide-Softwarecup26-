@@ -172,7 +172,9 @@ class OmniAdapter:
         encoded = base64.b64encode(wav).decode("ascii")
         prompt = (
             "准确转写这段游客提问。只输出转写后的中文问题，不要解释、不要加引号。"
-            "如果听不清，输出“未听清”。"
+            "如果听不清，输出“未听清”。景区专有名词包括：灵山大佛、灵山大照壁、"
+            "五明桥、九龙灌浴、祥符禅寺、祥符禅钟、阿育王柱、灵山梵宫、佛足坛、"
+            "五智门、菩提大道。发音接近这些名称时，优先转写为规范名称。"
         )
         parts: list[str] = []
         async for delta in self._stream_chat(

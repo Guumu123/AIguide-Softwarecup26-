@@ -1,0 +1,97 @@
+{
+  "captured_at": "2026-11-20T20:43:44+08:00",
+  "rehearsal": "P0-3 答辩前全链路彩排",
+  "services": [
+    {
+      "port": 8000,
+      "listening": true,
+      "pid": 6180
+    },
+    {
+      "port": 12393,
+      "listening": true,
+      "pid": 29196
+    },
+    {
+      "port": 5173,
+      "listening": true,
+      "pid": 11576
+    },
+    {
+      "port": 5174,
+      "listening": true,
+      "pid": 21452
+    }
+  ],
+  "health": {
+    "status": "ok",
+    "env": "development",
+    "omni_configured": true,
+    "dify_configured": true,
+    "omni_model": "qwen3.5-omni-flash",
+    "storage": "sqlite",
+    "local_documents": 3,
+    "local_turns": 627
+  },
+  "route_analytics": {
+    "source": "local-db",
+    "generated_at": "2026-11-20T20:43:44.074054+08:00",
+    "summary": {
+      "generated": 1,
+      "adopted": 1,
+      "completed": 0,
+      "average_rating": null
+    },
+    "interests": [
+      {
+        "name": "历史文化",
+        "share": 1.0
+      }
+    ]
+  },
+  "route_api_logs": [
+    "INFO:     127.0.0.1:62490 - \"POST /api/routes/recommend HTTP/1.1\" 200 OK",
+    "INFO:     127.0.0.1:65425 - \"POST /api/routes/1/adopt HTTP/1.1\" 200 OK"
+  ],
+  "backend_tests": "18 passed, 1 warning in 0.59s",
+  "fallback_evidence": "D:\\Desktop\\softwarecup\\guide-pwa\\eval\\reports\\p0-fallback-validation.json",
+  "screenshots": [
+    {
+      "file": "D:\\Desktop\\softwarecup\\技术文档\\screenshots\\p0-2026-11-20\\01-avatar-connected.png",
+      "bytes": 52586,
+      "sha256": "7DBB9BE95A0FC55DB34074A7F194AA8C0CE4189CCD867B13FFC7DBE55DEEF9E7"
+    },
+    {
+      "file": "D:\\Desktop\\softwarecup\\技术文档\\screenshots\\p0-2026-11-20\\02-admin-overview.png",
+      "bytes": 70189,
+      "sha256": "AE699618DCF77FED168734D2E9450681BB84A60D196B317AF7B68853B7283E09"
+    },
+    {
+      "file": "D:\\Desktop\\softwarecup\\技术文档\\screenshots\\p0-2026-11-20\\03-knowledge-dify.png",
+      "bytes": 77188,
+      "sha256": "E64593659C8431A006995D44E82BD092C0277F8E169FA468E7BF9DAD213C4145"
+    },
+    {
+      "file": "D:\\Desktop\\softwarecup\\技术文档\\screenshots\\p0-2026-11-20\\04-knowledge-dify-results.png",
+      "bytes": 84633,
+      "sha256": "93C1F88ADD89E180575B29001B843622DE2CC738A660CF09F350F559C852EA6E"
+    },
+    {
+      "file": "D:\\Desktop\\softwarecup\\技术文档\\screenshots\\p0-2026-11-20\\05-tourism-analysis.png",
+      "bytes": 79196,
+      "sha256": "E73BB2FAB790A0DEEAE0FB1E375362E31619421AB186C96109C6BAB4251D7AC3"
+    },
+    {
+      "file": "D:\\Desktop\\softwarecup\\技术文档\\screenshots\\p0-2026-11-20\\06-route-analytics.png",
+      "bytes": 55898,
+      "sha256": "F2A90604E598C1F3D8ADF46F7E85C51DFB61C31149AF8102AE228A437F53A8E0"
+    },
+    {
+      "file": "D:\\Desktop\\softwarecup\\技术文档\\screenshots\\p0-2026-11-20\\07-route-planner.png",
+      "bytes": 70613,
+      "sha256": "070CE12BBE1AE0C5B26AA931A039A6F8BE76BEA1767145360D2F6AF180F69E84"
+    }
+  ],
+  "result": "pass",
+  "backend_test_log": "D:\\Desktop\\softwarecup\\guide-pwa\\eval\\reports\\p0-backend-pytest.txt"
+}

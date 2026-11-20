@@ -9,6 +9,7 @@
 | 服务 | 目录 | 默认地址 | 作用 |
 |---|---|---|---|
 | 数字人 | `app-v2/` | http://127.0.0.1:12393 | Live2D、文字/半双工语音对话、字幕、手动打断、播报 |
+| 知识库 | `infra/dify/` | http://127.0.0.1 | 文档解析、分块、Embedding、混合检索与 Rerank |
 | 知识代理 | `guide-pwa/backend/` | http://127.0.0.1:8000 | OpenAI 兼容接口、本地知识检索、Qwen3-Omni 适配 |
 | 管理后台 | `guide-pwa/admin/` | http://127.0.0.1:5174 | 知识库、FAQ、形象配置、感受度、数据大屏 |
 
@@ -21,12 +22,14 @@ Live2D 皮套。模型仅用于课程设计和非商业演示，不得二次分�
 
 直接打开数字人：双击项目根目录的 **`打开数字人.lnk`**。
 
-需要分别控制三个服务时，双击 **`数字人控制台.exe`**。程序提供：
+需要分别控制四个服务时，双击 **`数字人控制台.exe`**。程序提供：
 
 - 数字人开关：自动启动知识服务和数字人，并打开数字人页面；
-- 三个服务的独立启动、停止与打开按钮；
+- 知识服务、数字人、管理后台和 Dify 的独立启动、停止与打开按钮；
+- Dify 卡片自动检测 `http://127.0.0.1`，必要时启动 Docker Desktop、
+  执行 `docker compose up -d` 并等待 Web 就绪；
 - “启动全部”“停止全部”和日志目录入口；
-- 实时端口状态，关闭控制台窗口不会停止服务。
+- `8000`、`12393`、`5174`、`80` 的实时状态；关闭控制台窗口不会停止服务。
 
 “数字人控制台”源码与构建说明见 [`../launcher/README.md`](../launcher/README.md)；
 完整的设计、启停流程、日志和排障说明见
@@ -40,11 +43,18 @@ Live2D 皮套。模型仅用于课程设计和非商业演示，不得二次分�
 powershell -ExecutionPolicy Bypass -File .\start-demo.ps1
 ```
 
-脚本会跳过已启动的服务，并等待三个端口就绪。日志位于根目录 `logs\demo\`。
+脚本会跳过已启动的服务，并等待三个业务端口和 Dify 就绪。Dify 未启动时，
+脚本会按需启动 Docker Desktop 并执行 Compose。日志位于根目录 `logs\demo\`。
 只启动服务、不自动打开浏览器：
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File .\start-demo.ps1 -NoBrowser
+```
+
+只启动三个业务进程、不管理 Dify：
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\start-demo.ps1 -SkipDify
 ```
 
 ## 4. 手动启动
@@ -81,6 +91,19 @@ cd D:\Desktop\softwarecup\guide-pwa\admin
 npm run dev
 ```
 
+### 4.4 Dify 知识库
+
+控制台或 `start-demo.ps1` 会自动执行以下步骤；手工排查时也可以直接运行：
+
+```powershell
+cd D:\Desktop\softwarecup\guide-pwa\infra\dify\docker
+docker compose up -d
+docker compose ps
+```
+
+控制台地址为 `http://127.0.0.1`。首次部署、Dataset 和密钥配置见
+[`infra/README.md`](infra/README.md)。
+
 ## 5. Qwen3-Omni 配置
 
 ```powershell
@@ -99,7 +122,8 @@ QWEN_OMNI_MODEL=qwen3.5-omni-flash
 
 - 文本问答优先使用 Qwen3-Omni 生成；
 - 浏览器麦克风录音提交到 `/api/transcribe`，由 Qwen3-Omni 转写；
-- Dify 已配置时优先使用 Dify 检索，否则使用 SQLite 本地知识索引。
+- 当前已配置本地 Dify 1.20.0，优先使用混合检索、通义 Embedding 和 Rerank；
+  Dify 不可用时回退 SQLite 本地知识索引。
 
 未配置 Key 时，文本问答自动回退到本地知识证据，仍可完成课堂演示；
 语音转写会尝试窗口本机 `System.Speech` 的 `zh-CN` 识别器（需已安装中文语音包）。
@@ -118,7 +142,8 @@ QWEN_OMNI_MODEL=qwen3.5-omni-flash
 - 语音交互：半双工一问一答，手动录音 → WAV 转写 → 回答生成 → 播报；播报中可手动停止，不启用持续 VAD。
 - 语音识别：自定义 `omni_asr` 适配器，WAV 上行到本地知识代理；在线失败时回退到 Windows 中文识别。
 - 语音合成：Edge TTS 中文音色；网络不可用时回退到 Windows 系统中文语音。
-- 知识库：Dify 优先；无 Dify 时使用 SQLite 文档分块、FAQ 和关键词检索。
+- 知识库：Dify 1.20.0 本地实例 + 通义 `text-embedding-v4` + 混合检索 +
+  `gte-rerank-v2`；无 Dify 时使用 SQLite 文档分块、FAQ 和关键词检索。
 - 管理后台：本地 SQLite 持久化知识文档、FAQ、形象配置和对话统计。
 - 游客运营分析：已实现独立 ETL、SQLite 分析库、`/api/admin/tourism/*` 只读接口和 Vue 页面；数据范围是 2025 年历史样例，不接入实时大屏。
 
@@ -147,6 +172,12 @@ cd D:\Desktop\softwarecup\guide-pwa\backend
 cd D:\Desktop\softwarecup\guide-pwa\backend
 .\.venv\Scripts\python.exe -m pytest -q
 
+Invoke-RestMethod http://127.0.0.1:8000/api/health
+Invoke-RestMethod -Method Post `
+  -Uri http://127.0.0.1:8000/api/admin/knowledge/retrieve `
+  -ContentType 'application/json' `
+  -Body '{"query":"灵山大佛有多高？","top_k":4}'
+
 cd D:\Desktop\softwarecup\app-v2
 .\.venv\Scripts\python.exe .\scripts\smoke_ws.py `
   --text "灵山大佛有多高？"
@@ -166,6 +197,10 @@ npm run build
 | 数字人链路优化后 P50 / P95 | **2682.6 / 3108.6 ms** |
 | 数字人链路优化后最大首音频 | **4040.4 ms** |
 | 数字人语音请求成功 | 30 / 30（优化后全部一次尝试） |
+| 浏览器实际扬声器首声 P50 / P95 | 4461.2 / **4953.7 ms**（10/10，文本框提交口径） |
+| 10 题语音质量回归 | 10 / 10 通过 |
+| Dify 检索 | 3 份资料 `completed`；`source=dify`；首条 88 米证据 score 0.9346 |
+| 后端自动化测试 | 18 passed |
 
 评测使用 `qwen3.5-omni-flash` 和真实 DashScope 在线调用；首音频测试走真实
 16 kHz WAV 转写链路，不使用 `--text` 冒烟数据。需要区分两条链路：知识代理的
@@ -173,8 +208,8 @@ npm run build
 Edge TTS`，P95 为 6237.3 ms。2026-11-20 已把 `app-v2` 音频输入接入知识代理的
 `POST /api/chat/audio/stream`，按 300/500 ms 把原生 PCM 封装为 WAV，正式 30 次
 测试 30/30 成功，P95 降至 3108.6 ms，**服务端首个可播放 WAV 已低于 5 秒**。
-该结果尚不等于扬声器实际首声；浏览器实声抽测仍应在答辩前补做。完整明细、阶段
-拆分和复现命令见
+浏览器实际扬声器回环另测 10/10 成功，P95 为 4953.7 ms；该次 `t0` 使用文本框
+提交问题，不等同于“松开录音按钮”口径。完整明细、阶段拆分和复现命令见
 [`eval/reports/REPORT.md`](eval/reports/REPORT.md)。
 
 ## 9. 演示边界
@@ -188,8 +223,8 @@ Edge TTS`，P95 为 6237.3 ms。2026-11-20 已把 `app-v2` 音频输入接入知
 - 不做 GPS/室内定位，不把半双工描述成全双工；当前不实现持续收音、自动 VAD 或语音插话。
 - 100 题准确率和两条首音频 P95 仅引用本轮实测报告，不外推到其他模型、网络环境或全双工场景。
 - 数字人服务端首音频已通过 5 秒验收；但当前计时终点是 WebSocket 收到首个合法
-  WAV，不是扬声器首声。答辩前应补 10 次浏览器实声抽测，不得把 3108.6 ms 直接
-  写成 `first_audible_ms`。
+  WAV，不是扬声器首声。浏览器实声已另测 10/10，P95 4953.7 ms，但使用文本框
+  提交口径；不得把服务端 3108.6 ms 写成实际首声。
 
 ## 10. 详细文档
 

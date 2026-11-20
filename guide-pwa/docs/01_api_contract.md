@@ -243,12 +243,22 @@ API Key 只在后端使用，不得进入 PWA 构建产物。
 ## 5. Dify 配置
 
 ```text
-DIFY_BASE_URL=http://localhost/v1
+DIFY_BASE_URL=http://127.0.0.1/v1
 DIFY_API_KEY=
 DIFY_DATASET_ID=
+DIFY_RERANK_PROVIDER=langgenius/tongyi/tongyi
+DIFY_RERANK_MODEL=gte-rerank-v2
 ```
 
 网关只调用 Dify 的 dataset/document/retrieve API，不直接访问 Dify 内部表。
+上传使用 `POST /datasets/{dataset_id}/document/create-by-file`；检索使用
+`POST /datasets/{dataset_id}/retrieve`，请求为混合检索并显式传入通义
+Rerank 模型。`DIFY_API_KEY` 是只绑定景区 Dataset 的密钥，不得提交仓库或下发
+到浏览器。
+
+Dify 成功返回时，检索来源为 `dify`；Dify 超时、鉴权失败、重排模型不可用或
+返回空结果时，网关记录原始错误并回退 SQLite 本地索引，来源为 `local`。Dify
+错误响应体只保留截断后的诊断信息，不返回 API Key。
 
 ## 6. 本地持久化配置
 

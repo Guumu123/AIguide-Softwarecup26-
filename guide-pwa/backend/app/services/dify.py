@@ -12,6 +12,16 @@ class DifyNotConfigured(RuntimeError):
     pass
 
 
+def _raise_for_status(response: httpx.Response) -> None:
+    if response.is_error:
+        detail = response.text.strip() or response.reason_phrase
+        raise httpx.HTTPStatusError(
+            f"Dify API {response.status_code}: {detail[:1000]}",
+            request=response.request,
+            response=response,
+        )
+
+
 class DifyAdapter:
     def __init__(self) -> None:
         self.base_url = settings.dify_base_url
@@ -22,14 +32,25 @@ class DifyAdapter:
         if not settings.dify_configured:
             return []
 
+        retrieval_model: dict = {
+            "search_method": "hybrid_search",
+            "reranking_enable": settings.dify_rerank_configured,
+            "top_k": top_k,
+            "score_threshold_enabled": False,
+        }
+        if settings.dify_rerank_configured:
+            retrieval_model.update(
+                {
+                    "reranking_mode": "reranking_model",
+                    "reranking_model": {
+                        "reranking_provider_name": settings.dify_rerank_provider,
+                        "reranking_model_name": settings.dify_rerank_model,
+                    },
+                }
+            )
         payload = {
             "query": query,
-            "retrieval_model": {
-                "search_method": "hybrid_search",
-                "reranking_enable": True,
-                "top_k": top_k,
-                "score_threshold_enabled": False,
-            },
+            "retrieval_model": retrieval_model,
         }
         headers = {
             "Authorization": f"Bearer {self.api_key}",
@@ -38,7 +59,7 @@ class DifyAdapter:
         url = f"{self.base_url}/datasets/{self.dataset_id}/retrieve"
         async with httpx.AsyncClient(timeout=20.0) as client:
             response = await client.post(url, headers=headers, json=payload)
-            response.raise_for_status()
+            _raise_for_status(response)
             body = response.json()
 
         citations: list[Citation] = []
@@ -69,14 +90,13 @@ class DifyAdapter:
                 {
                     "indexing_technique": "high_quality",
                     "process_rule": {"mode": "automatic"},
+                    "doc_language": "Chinese",
                 },
                 ensure_ascii=False,
             )
         }
         files = {"file": (filename, content, mime_type)}
-        url = (
-            f"{self.base_url}/datasets/{self.dataset_id}/documents/create-by-file"
-        )
+        url = f"{self.base_url}/datasets/{self.dataset_id}/document/create-by-file"
         async with httpx.AsyncClient(timeout=60.0) as client:
             response = await client.post(
                 url,
@@ -84,7 +104,7 @@ class DifyAdapter:
                 data=data,
                 files=files,
             )
-            response.raise_for_status()
+            _raise_for_status(response)
             return response.json()
 
     async def delete_document(self, document_id: str) -> None:
@@ -99,7 +119,7 @@ class DifyAdapter:
         )
         async with httpx.AsyncClient(timeout=20.0) as client:
             response = await client.delete(url, headers=headers)
-            response.raise_for_status()
+            _raise_for_status(response)
 
     async def list_documents(self, limit: int = 100) -> list[dict]:
         if not settings.dify_configured:
@@ -112,7 +132,7 @@ class DifyAdapter:
                 headers=headers,
                 params={"page": 1, "limit": limit},
             )
-            response.raise_for_status()
+            _raise_for_status(response)
             body = response.json()
 
         documents: list[dict] = []

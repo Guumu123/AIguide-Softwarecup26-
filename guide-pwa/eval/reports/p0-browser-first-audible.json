@@ -1,0 +1,128 @@
+{
+  "summary": {
+    "measurement_source": "text_input",
+    "audio": "D:\\Desktop\\softwarecup\\guide-pwa\\eval\\reports\\p0-browser-system-audio-v2.wav",
+    "threshold": 0.0003,
+    "sustain_blocks": 3,
+    "runs": 10,
+    "success": 10,
+    "failed": 0,
+    "p50": 4461.2,
+    "p95": 4953.7,
+    "max": 4953.7,
+    "mean": 4490.0,
+    "meets_5000_ms": true
+  },
+  "results": [
+    {
+      "run": 1,
+      "question": "祥符禅寺的祥符禅钟有多重？",
+      "action_started_at_ms": 1795177896911,
+      "action_finished_at_ms": 1795177896949,
+      "first_audible_ms": 4512.4,
+      "detected": true,
+      "onset_audio_offset_ms": 13272.4,
+      "onset_block": 46,
+      "onset_source_index": 46
+    },
+    {
+      "run": 2,
+      "question": "阿育王柱通高多少米？",
+      "action_started_at_ms": 1795177912609,
+      "action_finished_at_ms": 1795177912649,
+      "first_audible_ms": 4072.5,
+      "detected": true,
+      "onset_audio_offset_ms": 28532.5,
+      "onset_block": 1448,
+      "onset_source_index": 1448
+    },
+    {
+      "run": 3,
+      "question": "灵山大照壁有多长？",
+      "action_started_at_ms": 1795177928288,
+      "action_finished_at_ms": 1795177928325,
+      "first_audible_ms": 4404.0,
+      "detected": true,
+      "onset_audio_offset_ms": 44540.0,
+      "onset_block": 2778,
+      "onset_source_index": 2778
+    },
+    {
+      "run": 4,
+      "question": "五明桥一共有几座桥？",
+      "action_started_at_ms": 1795177943986,
+      "action_finished_at_ms": 1795177944025,
+      "first_audible_ms": 4511.0,
+      "detected": true,
+      "onset_audio_offset_ms": 60347.0,
+      "onset_block": 4360,
+      "onset_source_index": 4360
+    },
+    {
+      "run": 5,
+      "question": "九龙灌浴中央的鎏金太子佛多高？",
+      "action_started_at_ms": 1795177959692,
+      "action_finished_at_ms": 1795177959744,
+      "first_audible_ms": 4715.0,
+      "detected": true,
+      "onset_audio_offset_ms": 76270.0,
+      "onset_block": 4840,
+      "onset_source_index": 4840
+    },
+    {
+      "run": 6,
+      "question": "佛足坛足心刻有多少种吉祥图案？",
+      "action_started_at_ms": 1795177980199,
+      "action_finished_at_ms": 1795177980236,
+      "first_audible_ms": 4953.7,
+      "detected": true,
+      "onset_audio_offset_ms": 97000.7,
+      "onset_block": 6351,
+      "onset_source_index": 6351
+    },
+    {
+      "run": 7,
+      "question": "五智门高多少米？",
+      "action_started_at_ms": 1795177995891,
+      "action_finished_at_ms": 1795177995931,
+      "first_audible_ms": 4511.1,
+      "detected": true,
+      "onset_audio_offset_ms": 112253.1,
+      "onset_block": 7876,
+      "onset_source_index": 7876
+    },
+    {
+      "run": 8,
+      "question": "五智门宽多少米？",
+      "action_started_at_ms": 1795178011587,
+      "action_finished_at_ms": 1795178011638,
+      "first_audible_ms": 4461.2,
+      "detected": true,
+      "onset_audio_offset_ms": 127910.2,
+      "onset_block": 8559,
+      "onset_source_index": 8559
+    },
+    {
+      "run": 9,
+      "question": "菩提大道长约多少米？",
+      "action_started_at_ms": 1795178027285,
+      "action_finished_at_ms": 1795178027327,
+      "first_audible_ms": 4331.3,
+      "detected": true,
+      "onset_audio_offset_ms": 143469.3,
+      "onset_block": 9842,
+      "onset_source_index": 9842
+    },
+    {
+      "run": 10,
+      "question": "灵山大佛有多少级登云道？",
+      "action_started_at_ms": 1795178042983,
+      "action_finished_at_ms": 1795178043036,
+      "first_audible_ms": 4427.8,
+      "detected": true,
+      "onset_audio_offset_ms": 159274.8,
+      "onset_block": 10224,
+      "onset_source_index": 10224
+    }
+  ]
+}

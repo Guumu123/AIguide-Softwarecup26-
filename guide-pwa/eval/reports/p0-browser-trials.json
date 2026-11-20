@@ -1,0 +1,65 @@
+{
+  "measurement_source": "text_input",
+  "trials": [
+    {
+      "run": 1,
+      "question": "祥符禅寺的祥符禅钟有多重？",
+      "action_started_at_ms": 1795177896911,
+      "action_finished_at_ms": 1795177896949
+    },
+    {
+      "run": 2,
+      "question": "阿育王柱通高多少米？",
+      "action_started_at_ms": 1795177912609,
+      "action_finished_at_ms": 1795177912649
+    },
+    {
+      "run": 3,
+      "question": "灵山大照壁有多长？",
+      "action_started_at_ms": 1795177928288,
+      "action_finished_at_ms": 1795177928325
+    },
+    {
+      "run": 4,
+      "question": "五明桥一共有几座桥？",
+      "action_started_at_ms": 1795177943986,
+      "action_finished_at_ms": 1795177944025
+    },
+    {
+      "run": 5,
+      "question": "九龙灌浴中央的鎏金太子佛多高？",
+      "action_started_at_ms": 1795177959692,
+      "action_finished_at_ms": 1795177959744
+    },
+    {
+      "run": 6,
+      "question": "佛足坛足心刻有多少种吉祥图案？",
+      "action_started_at_ms": 1795177980199,
+      "action_finished_at_ms": 1795177980236
+    },
+    {
+      "run": 7,
+      "question": "五智门高多少米？",
+      "action_started_at_ms": 1795177995891,
+      "action_finished_at_ms": 1795177995931
+    },
+    {
+      "run": 8,
+      "question": "五智门宽多少米？",
+      "action_started_at_ms": 1795178011587,
+      "action_finished_at_ms": 1795178011638
+    },
+    {
+      "run": 9,
+      "question": "菩提大道长约多少米？",
+      "action_started_at_ms": 1795178027285,
+      "action_finished_at_ms": 1795178027327
+    },
+    {
+      "run": 10,
+      "question": "灵山大佛有多少级登云道？",
+      "action_started_at_ms": 1795178042983,
+      "action_finished_at_ms": 1795178043036
+    }
+  ]
+}

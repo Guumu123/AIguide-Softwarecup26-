@@ -46,9 +46,15 @@ class Settings:
     omni_audio_format: str = os.getenv("QWEN_OMNI_AUDIO_FORMAT", "pcm")
     max_audio_bytes: int = int(os.getenv("MAX_AUDIO_BYTES", str(8 * 1024 * 1024)))
 
-    dify_base_url: str = os.getenv("DIFY_BASE_URL", "http://localhost/v1").rstrip("/")
+    dify_base_url: str = os.getenv(
+        "DIFY_BASE_URL", "http://127.0.0.1/v1"
+    ).rstrip("/")
     dify_api_key: str = os.getenv("DIFY_API_KEY", "")
     dify_dataset_id: str = os.getenv("DIFY_DATASET_ID", "")
+    dify_rerank_provider: str = os.getenv(
+        "DIFY_RERANK_PROVIDER", "langgenius/tongyi/tongyi"
+    )
+    dify_rerank_model: str = os.getenv("DIFY_RERANK_MODEL", "gte-rerank-v2")
 
     @property
     def omni_configured(self) -> bool:
@@ -57,6 +63,10 @@ class Settings:
     @property
     def dify_configured(self) -> bool:
         return bool(self.dify_api_key and self.dify_dataset_id)
+
+    @property
+    def dify_rerank_configured(self) -> bool:
+        return bool(self.dify_rerank_provider and self.dify_rerank_model)
 
 
 settings = Settings()

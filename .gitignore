@@ -19,6 +19,7 @@ ENV/
 # Project specific
 知识库/20260323113204906 (1).zip
 *.log
+*.pcm
 logs/
 node_modules/
 dist/
@@ -37,3 +38,6 @@ data/.git/
 
 # Superseded self-built visitor client; current baseline is guide-pwa/admin
 guide-pwa/web/
+
+# Upstream Dify source cloned for local deployment; keep only project docs
+guide-pwa/infra/dify/
