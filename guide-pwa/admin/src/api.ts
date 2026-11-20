@@ -4,7 +4,15 @@ import type {
   KnowledgeData,
   OverviewData,
   RouteAnalytics,
-  SentimentData
+  SentimentData,
+  TourismAttractions,
+  TourismFilterQuery,
+  TourismMeta,
+  TourismOverview,
+  TourismProfiles,
+  TourismQuality,
+  TourismSpending,
+  TourismTrend
 } from "./types";
 
 async function getJson<T>(path: string): Promise<T> {
@@ -148,4 +156,71 @@ export async function getConversations() {
 
 export function getRouteAnalytics(): Promise<RouteAnalytics> {
   return getJson<RouteAnalytics>("/api/admin/routes/analytics");
+}
+
+function tourismQuery(query: TourismFilterQuery = {}) {
+  const params = new URLSearchParams();
+  Object.entries(query).forEach(([key, value]) => {
+    if (value !== undefined && value !== null && value !== "") {
+      params.set(key, String(value));
+    }
+  });
+  const suffix = params.toString();
+  return suffix ? `?${suffix}` : "";
+}
+
+export function getTourismMeta(): Promise<TourismMeta> {
+  return getJson<TourismMeta>("/api/admin/tourism/meta");
+}
+
+export function getTourismOverview(
+  query: TourismFilterQuery = {}
+): Promise<TourismOverview> {
+  return getJson<TourismOverview>(
+    `/api/admin/tourism/overview${tourismQuery(query)}`
+  );
+}
+
+export function getTourismTrends(
+  query: TourismFilterQuery = {},
+  granularity: "day" | "month" = "month"
+): Promise<TourismTrend> {
+  const params = tourismQuery(query);
+  const separator = params ? "&" : "?";
+  return getJson<TourismTrend>(
+    `/api/admin/tourism/trends${params}${separator}granularity=${granularity}`
+  );
+}
+
+export function getTourismAttractions(
+  query: TourismFilterQuery = {},
+  limit = 50
+): Promise<TourismAttractions> {
+  const params = tourismQuery(query);
+  const separator = params ? "&" : "?";
+  return getJson<TourismAttractions>(
+    `/api/admin/tourism/attractions${params}${separator}limit=${limit}`
+  );
+}
+
+export function getTourismSpending(
+  query: TourismFilterQuery = {}
+): Promise<TourismSpending> {
+  const params = tourismQuery(query);
+  const separator = params ? "&" : "?";
+  return getJson<TourismSpending>(
+    `/api/admin/tourism/spending${params}${separator}group_by=overall`
+  );
+}
+
+export function getTourismProfiles(
+  query: TourismFilterQuery = {}
+): Promise<TourismProfiles> {
+  return getJson<TourismProfiles>(
+    `/api/admin/tourism/profiles${tourismQuery(query)}`
+  );
+}
+
+export function getTourismQuality(): Promise<TourismQuality> {
+  return getJson<TourismQuality>("/api/admin/tourism/quality");
 }

@@ -1,6 +1,6 @@
 # 评测与延迟报告
 
-## 最新实测结果（2026-11-19）
+## 最新实测结果（2026-11-20）
 
 | 指标 | 结果 | 目标 |
 |---|---:|---:|
@@ -8,16 +8,19 @@
 | 文本问答 P50 / P95 | 1082.2 / 1336.8 ms | - |
 | 知识代理首音频 P50 / P95 | 2632.5 / 2884.8 ms | < 5000 ms |
 | 知识代理首音频最大值 | 2993.9 ms | - |
-| 数字人完整链路首音频 P50 / P95 | 5183.3 / 6237.3 ms | < 5000 ms |
-| 数字人完整链路首音频最大值 | 6433.0 ms | - |
-| 数字人语音请求成功 | 30 / 30 | 30 / 30 |
+| 数字人链路优化前首音频 P50 / P95 | 5183.3 / 6237.3 ms | < 5000 ms |
+| 数字人链路优化后首音频 P50 / P95 | **2682.6 / 3108.6 ms** | < 5000 ms |
+| 数字人链路优化后首音频最大值 | **4040.4 ms** | - |
+| 数字人语音请求成功 | 30 / 30（优化后一次尝试） | 30 / 30 |
 
 本轮使用真实 DashScope 在线调用和 `qwen3.5-omni-flash`；首音频测试走真实
 16 kHz WAV 转写链路，没有使用 `--text` 冒烟模式。100 题由 97/100 提升到 100/100。
 
-需要区分两条链路：知识代理的 2884.8 ms 只覆盖 Omni 原生音频流；数字人页面实际
-走 `omni_asr + 文本回答 + Edge TTS`，P95 为 6237.3 ms，**未达到 5 秒目标**。
-完整结果、阶段拆分和复现命令见 [`reports/REPORT.md`](reports/REPORT.md)。
+需要区分两条链路：知识代理的 2884.8 ms 只覆盖 Omni 原生音频流；数字人优化前
+走 `omni_asr + 文本回答 + Edge TTS`，P95 为 6237.3 ms。接入原生音频桥接后，
+服务端首个可播放 WAV 的 P95 为 3108.6 ms，已达到 5 秒目标；该指标不等同于
+浏览器扬声器首声，实声抽测仍需单独完成。完整结果、阶段拆分和复现命令见
+[`reports/REPORT.md`](reports/REPORT.md)。
 
 ## 100 题事实集
 
@@ -95,9 +98,29 @@ app-v2\.venv\Scripts\python.exe app-v2\scripts\run_avatar_latency.py `
 脚本会同时记录“从 `mic-audio-end` 起算”的耗时，并保存首个音频样本
 `avatar-first-audio.wav` 供试听验证。
 
-本轮 30/30 成功，P50 5183.3 ms、P95 6237.3 ms、最大 6433.0 ms，未达到 5 秒。
+优化前基线 30/30 成功，P50 5183.3 ms、P95 6237.3 ms、最大 6433.0 ms，未达到 5 秒。
 阶段拆分显示 ASR 约 1.9 秒、LLM 首句约 0.9 秒、Edge TTS 首段约 2.2 秒。
 不要把知识代理的 2884.8 ms 当作数字人页面的延迟。
+
+### 原生音频桥接优化后
+
+`app-v2` 默认启用 `GUIDE_AUDIO_STREAM_ENABLED=1`。正式验收应关闭重试，
+避免慢请求被重试掩盖：
+
+```powershell
+app-v2\.venv\Scripts\python.exe app-v2\scripts\run_avatar_latency.py `
+  --audio .\logs\demo\asr_test_16k.wav `
+  --runs 30 --warmup 1 --delay 1.5 --retries 0 `
+  --target-ms 5000 --save-first-audio --chain-profile guide `
+  --output guide-pwa\eval\reports\avatar-latency-optimized.json
+```
+
+本轮 30/30 成功，P50 2682.6 ms、P95 3108.6 ms、最大 4040.4 ms，全部为一次
+尝试。首音频样本保存为 `avatar-first-audio-optimized.wav`，不会覆盖旧基线。
+`--chain-profile` 只写报告标签，不会切换服务端链路。需要复跑旧链路时，必须先
+设置 `GUIDE_AUDIO_STREAM_ENABLED=0` 并重启 `app-v2`，再用
+`--chain-profile legacy` 标注，同时确认日志里没有
+`Guide audio first WAV sent`。否则报告标签可能与真实链路不一致。
 
 ## DashScope 限流与复现
 

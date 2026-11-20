@@ -190,6 +190,28 @@ async def finalize_conversation_turn(
     await send_conversation_end_signal(websocket_send, broadcast_ctx)
 
 
+async def finalize_streamed_conversation(
+    websocket_send: WebSocketSend,
+    client_uid: str,
+    playback_timeout: float = 90.0,
+) -> None:
+    """Finish a turn whose audio was already streamed to the browser."""
+    await websocket_send(json.dumps({"type": "backend-synth-complete"}))
+    response = await message_handler.wait_for_response(
+        client_uid,
+        "frontend-playback-complete",
+        timeout=playback_timeout,
+    )
+    if not response:
+        logger.warning(
+            f"No playback completion response from {client_uid}; "
+            "finishing the streamed turn anyway."
+        )
+
+    await websocket_send(json.dumps({"type": "force-new-message"}))
+    await send_conversation_end_signal(websocket_send, None)
+
+
 async def send_conversation_end_signal(
     websocket_send: WebSocketSend,
     broadcast_ctx: Optional[BroadcastContext],

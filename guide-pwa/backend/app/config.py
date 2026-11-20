@@ -24,6 +24,10 @@ class Settings:
     guide_db_path: str = (
         os.getenv("GUIDE_DB_PATH") or str(ROOT / "var" / "guide.db")
     )
+    tourism_db_path: str = (
+        os.getenv("TOURISM_DB_PATH")
+        or str(ROOT / "var" / "tourism-analysis.db")
+    )
     local_knowledge_dir: Path = Path(
         os.getenv("LOCAL_KNOWLEDGE_DIR") or str(ROOT / "var" / "knowledge")
     )
@@ -39,7 +43,7 @@ class Settings:
     ).rstrip("/")
     omni_model: str = os.getenv("QWEN_OMNI_MODEL", "qwen3.5-omni-flash")
     omni_voice: str = os.getenv("QWEN_OMNI_VOICE", "Tina")
-    omni_audio_format: str = os.getenv("QWEN_OMNI_AUDIO_FORMAT", "wav")
+    omni_audio_format: str = os.getenv("QWEN_OMNI_AUDIO_FORMAT", "pcm")
     max_audio_bytes: int = int(os.getenv("MAX_AUDIO_BYTES", str(8 * 1024 * 1024)))
 
     dify_base_url: str = os.getenv("DIFY_BASE_URL", "http://localhost/v1").rstrip("/")

@@ -164,9 +164,16 @@ async def run(args: argparse.Namespace) -> int:
     audio, sample_rate = load_wav(audio_path)
     results: list[dict[str, Any]] = []
     results_dir = Path(args.output).parent
-    save_first_audio = (
-        results_dir / "avatar-first-audio.wav" if args.save_first_audio else None
-    )
+    output_stem = Path(args.output).stem
+    if args.save_first_audio:
+        if output_stem.startswith("avatar-latency-"):
+            variant = output_stem.removeprefix("avatar-latency-")
+            first_audio_name = f"avatar-first-audio-{variant}.wav"
+        else:
+            first_audio_name = "avatar-first-audio.wav"
+        save_first_audio = results_dir / first_audio_name
+    else:
+        save_first_audio = None
 
     for warmup in range(args.warmup):
         print(f"[warmup {warmup + 1}/{args.warmup}]")
@@ -254,14 +261,24 @@ async def run(args: argparse.Namespace) -> int:
         "target_ms": args.target_ms,
         "meets_target": success == args.runs
         and percentile(samples, 0.95) < args.target_ms,
-        "chain": [
-            "browser WAV chunks",
-            "app-v2 WebSocket mic-audio-data",
-            "omni_asr /api/transcribe",
-            "POST /v1/chat/completions",
-            "edge TTS",
-            "WebSocket audio payload",
-        ],
+        "chain_profile": args.chain_profile,
+        "chain": {
+            "guide": [
+                "browser WAV chunks",
+                "app-v2 WebSocket mic-audio-data",
+                "guide /api/chat/audio/stream",
+                "SSE PCM chunks -> batched WAV payloads",
+                "app-v2 WebSocket audio payload",
+            ],
+            "legacy": [
+                "browser WAV chunks",
+                "app-v2 WebSocket mic-audio-data",
+                "omni_asr /api/transcribe",
+                "POST /v1/chat/completions",
+                "edge TTS",
+                "WebSocket audio payload",
+            ],
+        }[args.chain_profile],
     }
     output = {"summary": summary, "results": results}
     output_path = Path(args.output)
@@ -290,6 +307,12 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--retries", type=int, default=2)
     parser.add_argument("--retry-base", type=float, default=3.0)
     parser.add_argument("--save-first-audio", action="store_true")
+    parser.add_argument(
+        "--chain-profile",
+        choices=("guide", "legacy"),
+        default="guide",
+        help="Label the active audio chain in the report.",
+    )
     parser.add_argument(
         "--output",
         default=str(

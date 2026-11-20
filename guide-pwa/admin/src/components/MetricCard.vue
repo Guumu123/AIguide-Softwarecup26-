@@ -1,14 +1,22 @@
 <script setup lang="ts">
+import { computed } from "vue";
 import type { Kpi } from "../types";
 
-defineProps<{ item: Kpi }>();
+const props = defineProps<{ item: Kpi }>();
+const displayValue = computed(() =>
+  typeof props.item.value === "number"
+    ? props.item.value.toLocaleString("zh-CN", {
+        maximumFractionDigits: 2
+      })
+    : props.item.value
+);
 </script>
 
 <template>
   <article class="metric-card">
     <div class="metric-label">{{ item.label }}</div>
     <div class="metric-value">
-      {{ item.value }}<small>{{ item.unit }}</small>
+      {{ displayValue }}<small>{{ item.unit }}</small>
     </div>
     <div :class="['metric-delta', item.delta >= 0 ? 'up' : 'down']">
       <template v-if="item.delta_label">

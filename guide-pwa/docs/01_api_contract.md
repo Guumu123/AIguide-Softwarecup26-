@@ -116,9 +116,61 @@ text:                 # 可选；有文本时跳过转写
 | GET | `/api/admin/conversations` | 对话轮次 |
 | GET | `/api/admin/routes/analytics` | 路线生成、采纳、完成和评分 |
 
-本地演示环境使用 `GUIDE_DB_PATH` 指向的 SQLite，默认
-`guide-pwa/var/guide.db`。没有 Dify 时，上传文档进入本地索引并使用字符级
-关键词检索；配置 Dify 后优先使用 Dify 检索，失败时回退本地索引。
+### 2.1 游客运营分析（已实现）
+
+以下接口用于 2025 年历史游客行为样例数据，已挂载在
+`guide-pwa/backend/app/api/tourism.py`，查询独立的
+`guide-pwa/var/tourism-analysis.db`，不能改动 `/api/admin/dashboard` 的实时指标契约。
+
+| 方法 | 路径 | 优先级 | 说明 |
+|---|---|---|---|
+| GET | `/api/admin/tourism/meta` | P0 | 筛选选项、日期范围、景点和类别 |
+| GET | `/api/admin/tourism/overview` | P0 | 游客数、记录数、平均满意度、次均消费 |
+| GET | `/api/admin/tourism/trends` | P0 | 日/月客流、游客数、满意度和消费趋势 |
+| GET | `/api/admin/tourism/attractions` | P0 | 景点排名、样本量、满意度、停留和消费 |
+| GET | `/api/admin/tourism/spending` | P0 | 门票、餐饮、购物、交通、娱乐金额与占比 |
+| GET | `/api/admin/tourism/profiles` | P1 | 年龄、性别、同行人数画像 |
+| GET | `/api/admin/tourism/quality` | P0 | 活动批次、重复键、文本变体和数据质量 |
+| GET | `/api/admin/tourism/route-candidates` | P1 | 基于历史样本的路线候选排序和解释 |
+
+通用查询参数：
+
+```text
+date_from=2025-01-01
+date_to=2025-12-31
+attraction_id=
+attraction_type=
+age_band=18-25|26-35|36-45|46-55|56-65|66+
+gender=
+group_size=1..20（当前样例实际取值 1..5）
+```
+
+所有响应必须包含：
+
+```json
+{
+  "source": "tourism_sample_db",
+  "is_sample": true,
+  "data_basis": "historical_sample",
+  "data_period": "2025-01-01~2025-12-31",
+  "record_count": 236,
+  "tourist_count": 233,
+  "sample_sufficient": true,
+  "warning": null
+}
+```
+
+- 历史分析接口不返回 `user_nickname` 或游客级明细；
+- `record_count` 和 `tourist_count` 是当前筛选样本，不是全表固定值；
+- 少于 30 条时返回 `sample_sufficient=false`，前端显示“样本不足，仅供参考”；
+- 无活动批次时返回空数据和 `warning`，不得返回伪造 KPI；
+- 路线候选接口失败或样本不足时，现有静态路线继续可用。
+
+本地演示环境中，知识库和实时对话使用 `GUIDE_DB_PATH` 指向的 SQLite，默认
+`guide-pwa/var/guide.db`；游客运营分析使用 `TOURISM_DB_PATH`，默认
+`guide-pwa/var/tourism-analysis.db`，两者不会互相回退。没有 Dify 时，上传文档
+进入本地索引并使用字符级关键词检索；配置 Dify 后优先使用 Dify 检索，失败时
+回退本地索引。
 
 数据来源必须显式标注：
 
@@ -138,8 +190,15 @@ text:                 # 可选；有文本时跳过转写
 {"source": "dify+local-db"}
 ```
 
+游客运营分析使用独立来源标识：
+
+```json
+{"source": "tourism_sample_db", "is_sample": true, "data_basis": "historical_sample"}
+```
+
 不得将样例数据返回为真实数据；前端必须根据 `source` 显示“样例数据”或
-“真实数据”标签。
+“真实数据”标签。游客运营分析还必须根据 `is_sample` 显示“历史样例数据”，
+不能把 `tourism_sample_db` 写成 `local-db` 或“实时数据”。
 
 ## 3. WebSocket 文本轮次
 
@@ -175,7 +234,7 @@ DASHSCOPE_API_KEY=
 QWEN_OMNI_BASE_URL=https://dashscope.aliyuncs.com/compatible-mode/v1
 QWEN_OMNI_MODEL=qwen3.5-omni-flash
 QWEN_OMNI_VOICE=Tina
-QWEN_OMNI_AUDIO_FORMAT=wav
+QWEN_OMNI_AUDIO_FORMAT=pcm
 MAX_AUDIO_BYTES=8388608
 ```
 

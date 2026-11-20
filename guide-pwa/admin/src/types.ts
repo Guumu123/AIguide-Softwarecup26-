@@ -148,3 +148,160 @@ export type RouteAnalytics = {
   };
   interests: Array<{ name: string; share: number }>;
 };
+
+export type TourismEnvelope = {
+  source: "tourism_sample_db";
+  is_sample: true;
+  data_basis: "historical_sample";
+  generated_at: string;
+  data_period: string | null;
+  batch_id?: string;
+  raw_row_count?: number;
+  fact_row_count?: number;
+  record_count: number;
+  tourist_count: number;
+  warning?: string | null;
+};
+
+export type TourismFilterQuery = {
+  date_from?: string;
+  date_to?: string;
+  attraction_id?: string;
+  attraction_type?: string;
+  age_band?: string;
+  gender?: string;
+  group_size?: number;
+};
+
+export type TourismMeta = TourismEnvelope & {
+  attractions: Array<{
+    attraction_id: string;
+    attraction_name: string;
+    attraction_type: string;
+    record_count: number;
+    type_conflict: boolean;
+  }>;
+  attraction_types: string[];
+  age_bands: string[];
+  genders: string[];
+  group_sizes: number[];
+  age_range: { min: number; max: number };
+  satisfaction_range: { min: number; max: number };
+  group_size_range: { min: number; max: number };
+};
+
+export type TourismOverview = TourismEnvelope & {
+  avg_satisfaction: number | null;
+  avg_total_cost: number | null;
+  avg_stay_duration: number | null;
+  free_ticket_rate: number | null;
+  low_satisfaction_rate: number | null;
+};
+
+export type TourismTrend = TourismEnvelope & {
+  granularity: "day" | "month";
+  points: Array<{
+    period: string;
+    record_count: number;
+    tourist_count: number;
+    avg_satisfaction: number | null;
+    avg_total_cost: number | null;
+    avg_stay_duration: number | null;
+  }>;
+};
+
+export type TourismAttraction = {
+  attraction_id: string;
+  attraction_name: string;
+  canonical_type: string;
+  type_conflict: boolean;
+  record_count: number;
+  tourist_count: number;
+  sample_share: number | null;
+  avg_satisfaction: number | null;
+  low_satisfaction_rate: number | null;
+  avg_stay_duration: number | null;
+  avg_total_cost: number | null;
+  free_ticket_rate: number | null;
+  secondary_spend_ratio: number | null;
+  sample_sufficient: boolean;
+};
+
+export type TourismAttractions = TourismEnvelope & {
+  items: TourismAttraction[];
+  total: number;
+  limit: number;
+  offset: number;
+  sample_sufficient: boolean;
+  page_record_count: number;
+};
+
+export type TourismSpendingComponent = {
+  key: string;
+  label: string;
+  amount: number;
+  share: number | null;
+};
+
+export type TourismSpending = TourismEnvelope & {
+  group_by: "overall" | "attraction_type" | "age_band";
+  items: Array<{
+    scope_key: string;
+    record_count: number;
+    total_spend: number;
+    components: TourismSpendingComponent[];
+  }>;
+};
+
+export type TourismSegment = {
+  segment: string;
+  record_count: number;
+  tourist_count: number;
+  avg_satisfaction: number | null;
+  avg_total_cost: number | null;
+  avg_stay_duration: number | null;
+};
+
+export type TourismProfiles = TourismEnvelope & {
+  blocks: {
+    age_band: TourismSegment[];
+    gender: TourismSegment[];
+    group_size: TourismSegment[];
+  };
+};
+
+export type TourismQuality = TourismEnvelope & {
+  status: string;
+  elapsed: {
+    started_at: string | null;
+    finished_at: string | null;
+  };
+  counts: {
+    raw_row_count: number;
+    fact_row_count: number;
+    tourist_count: number;
+    attraction_count: number;
+    variants: number;
+    unique_contents: number;
+    duplicate_key_rows: number;
+    duplicate_key_groups: number;
+    type_conflicts: number;
+    warning_count: number;
+  };
+  checks: Array<{
+    check_id: string;
+    category: string;
+    severity: "critical" | "warning" | "info";
+    title: string;
+    expected: string | null;
+    actual: string | null;
+    passed: boolean;
+    detail: Record<string, unknown>;
+  }>;
+  type_conflicts: Array<{
+    attraction_id: string;
+    attraction_name: string;
+    canonical_type: string;
+    candidates: Array<{ type: string; count: number }>;
+  }>;
+};

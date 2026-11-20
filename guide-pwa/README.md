@@ -120,6 +120,26 @@ QWEN_OMNI_MODEL=qwen3.5-omni-flash
 - 语音合成：Edge TTS 中文音色；网络不可用时回退到 Windows 系统中文语音。
 - 知识库：Dify 优先；无 Dify 时使用 SQLite 文档分块、FAQ 和关键词检索。
 - 管理后台：本地 SQLite 持久化知识文档、FAQ、形象配置和对话统计。
+- 游客运营分析：已实现独立 ETL、SQLite 分析库、`/api/admin/tourism/*` 只读接口和 Vue 页面；数据范围是 2025 年历史样例，不接入实时大屏。
+
+### 游客运营分析执行
+
+游客分析数据写入独立的 `var/tourism-analysis.db`，默认不与数字人实时数据库
+`var/guide.db` 混用。首次运行先安装后端依赖，再执行导入：
+
+```powershell
+cd D:\Desktop\softwarecup\guide-pwa\backend
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+.\.venv\Scripts\python.exe .\scripts\import_tourism.py `
+  --excel "D:\Desktop\softwarecup\知识库\示范景区公开资料包\景点景区旅游数据行为分析数据.xlsx" `
+  --db "D:\Desktop\softwarecup\guide-pwa\var\tourism-analysis.db" `
+  --report "D:\Desktop\softwarecup\guide-pwa\var\tourism_quality.json" `
+  --hive-dir "D:\Desktop\softwarecup\guide-pwa\var\tourism-hive"
+```
+
+启动后台后访问 `http://127.0.0.1:5174/`，选择“游客运营分析”。如使用其他
+分析库，可在启动前设置 `TOURISM_DB_PATH`。本轮实测结果、接口证据和 CentOS 7
+集群限制见 [`eval/reports/tourism-analysis-run-20261120.md`](eval/reports/tourism-analysis-run-20261120.md)。
 
 ## 8. 验证
 
@@ -135,20 +155,26 @@ cd D:\Desktop\softwarecup\guide-pwa\admin
 npm run build
 ```
 
-### 实测结果（2026-11-19）
+### 实测结果（2026-11-20）
 
 | 指标 | 结果 |
 |---|---:|
 | 100 题事实问答 | 100 / 100（100%） |
 | 文本问答 P50 / P95 | 1082.2 / 1336.8 ms |
 | 知识代理 30 次首音频 P95 | 2884.8 ms |
-| 数字人完整链路 30 次首音频 P50 / P95 | 5183.3 / 6237.3 ms |
-| 数字人语音请求成功 | 30 / 30 |
+| 数字人链路优化前 P50 / P95 | 5183.3 / 6237.3 ms |
+| 数字人链路优化后 P50 / P95 | **2682.6 / 3108.6 ms** |
+| 数字人链路优化后最大首音频 | **4040.4 ms** |
+| 数字人语音请求成功 | 30 / 30（优化后全部一次尝试） |
 
 评测使用 `qwen3.5-omni-flash` 和真实 DashScope 在线调用；首音频测试走真实
 16 kHz WAV 转写链路，不使用 `--text` 冒烟数据。需要区分两条链路：知识代理的
-2884.8 ms 只覆盖 Omni 原生音频流；数字人页面实际走 `omni_asr + 文本回答 +
-Edge TTS`，P95 为 6237.3 ms，**未达到 5 秒目标**。完整明细、阶段拆分和复现命令见
+2884.8 ms 只覆盖 Omni 原生音频流；数字人链路优化前走 `omni_asr + 文本回答 +
+Edge TTS`，P95 为 6237.3 ms。2026-11-20 已把 `app-v2` 音频输入接入知识代理的
+`POST /api/chat/audio/stream`，按 300/500 ms 把原生 PCM 封装为 WAV，正式 30 次
+测试 30/30 成功，P95 降至 3108.6 ms，**服务端首个可播放 WAV 已低于 5 秒**。
+该结果尚不等于扬声器实际首声；浏览器实声抽测仍应在答辩前补做。完整明细、阶段
+拆分和复现命令见
 [`eval/reports/REPORT.md`](eval/reports/REPORT.md)。
 
 ## 9. 演示边界
@@ -161,10 +187,15 @@ Edge TTS`，P95 为 6237.3 ms，**未达到 5 秒目标**。完整明细、阶�
 - 管理后台记录的形象配置不会自动改写 `app-v2/conf.yaml`；当前实际皮套以该配置为准。
 - 不做 GPS/室内定位，不把半双工描述成全双工；当前不实现持续收音、自动 VAD 或语音插话。
 - 100 题准确率和两条首音频 P95 仅引用本轮实测报告，不外推到其他模型、网络环境或全双工场景。
-- 数字人完整链路当前未满足 5 秒目标；答辩时应如实说明瓶颈在 ASR 和 Edge TTS，不能引用知识代理的 2884.8 ms 代替。
+- 数字人服务端首音频已通过 5 秒验收；但当前计时终点是 WebSocket 收到首个合法
+  WAV，不是扬声器首声。答辩前应补 10 次浏览器实声抽测，不得把 3108.6 ms 直接
+  写成 `first_audible_ms`。
 
 ## 10. 详细文档
 
 - [当前架构](docs/00_cleanroom_architecture.md)
 - [API 契约](docs/01_api_contract.md)
 - [赛题需求契合度](docs/02_requirements_fit.md)
+- [管理后台详细设计（含游客运营分析）](../技术文档/04_管理后台详细设计.md)
+- [游客运营分析需求与设计](../技术文档/07_游客行为数据分析小项目需求文档.md)
+- [游客运营分析技术设计](../技术文档/08_游客行为数据分析小项目设计文档.md)

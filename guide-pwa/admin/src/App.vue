@@ -6,6 +6,7 @@ import KnowledgeView from "./views/KnowledgeView.vue";
 import OverviewView from "./views/OverviewView.vue";
 import ScreenView from "./views/ScreenView.vue";
 import SentimentView from "./views/SentimentView.vue";
+import TourismAnalysisView from "./views/TourismAnalysisView.vue";
 
 type Module = {
   key: string;
@@ -59,9 +60,9 @@ const modules: Module[] = [
     group: "辅助分析"
   },
   {
-    key: "insight",
-    title: "游客洞察",
-    detail: "兴趣、关注点与满意度分布",
+    key: "tourism",
+    title: "游客运营分析",
+    detail: "历史客流、消费、景点与客群洞察",
     status: "P1",
     group: "辅助分析"
   },
@@ -140,14 +141,13 @@ const p1 = modules.filter((item) => item.group === "辅助分析");
       <AvatarView v-else-if="activeKey === 'avatar'" />
       <SentimentView v-else-if="activeKey === 'sentiment'" />
       <ScreenView v-else-if="activeKey === 'screen'" />
+      <TourismAnalysisView v-else-if="activeKey === 'tourism'" />
       <AuxiliaryView
         v-else
         :mode="
           activeKey === 'conversation'
             ? 'conversation'
-            : activeKey === 'insight'
-              ? 'insight'
-              : 'route'
+            : 'route'
         "
       />
     </main>

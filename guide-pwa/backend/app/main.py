@@ -1,7 +1,7 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from app.api import admin, chat, health, openai_compat, public, session
+from app.api import admin, chat, health, openai_compat, public, session, tourism
 from app.config import settings
 
 
@@ -17,6 +17,7 @@ app.add_middleware(
 app.include_router(health.router, prefix="/api")
 app.include_router(chat.router, prefix="/api")
 app.include_router(admin.router, prefix="/api")
+app.include_router(tourism.router, prefix="/api")
 app.include_router(public.router, prefix="/api")
 app.include_router(session.router)
 app.include_router(openai_compat.router, prefix="/v1")

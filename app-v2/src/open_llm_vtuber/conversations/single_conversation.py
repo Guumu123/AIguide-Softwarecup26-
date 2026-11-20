@@ -1,6 +1,7 @@
 from typing import Union, List, Dict, Any, Optional
 import asyncio
 import json
+from fastapi import WebSocketDisconnect
 from loguru import logger
 import numpy as np
 
@@ -10,16 +11,18 @@ from .conversation_utils import (
     send_conversation_start_signals,
     process_user_input,
     finalize_conversation_turn,
+    finalize_streamed_conversation,
     cleanup_conversation,
     EMOJI_LIST,
 )
+from .guide_speech import enable_guide_speech, stream_guide_audio
 from .types import WebSocketSend
 from .tts_manager import TTSTaskManager
 from ..chat_history_manager import store_message
 from ..service_context import ServiceContext
 
 # Import necessary types from agent outputs
-from ..agent.output_types import SentenceOutput, AudioOutput
+from ..agent.output_types import Actions, AudioOutput, DisplayText, SentenceOutput
 
 
 async def process_single_conversation(
@@ -48,16 +51,139 @@ async def process_single_conversation(
     # Create TTSTaskManager for this conversation
     tts_manager = TTSTaskManager()
     full_response = ""  # Initialize full_response here
+    skip_history = bool(metadata and metadata.get("skip_history", False))
 
     try:
         # Send initial signals
         await send_conversation_start_signals(websocket_send)
         logger.info(f"New Conversation Chain {session_emoji} started!")
 
+        input_text = ""
+        human_stored = False
+        guide_result = None
+
+        if (
+            isinstance(user_input, np.ndarray)
+            and not images
+            and enable_guide_speech()
+        ):
+            guide_result = await stream_guide_audio(
+                user_input=user_input,
+                websocket_send=websocket_send,
+                context=context,
+                client_uid=client_uid,
+                metadata=metadata,
+            )
+            if guide_result.first_audio_ms is not None:
+                logger.info(
+                    f"Guide bridge first audio after mic end: "
+                    f"{guide_result.first_audio_ms} ms"
+                )
+
+            if guide_result.handled:
+                full_response = guide_result.answer
+                if (
+                    context.history_uid
+                    and guide_result.transcript
+                    and not skip_history
+                ):
+                    store_message(
+                        conf_uid=context.character_config.conf_uid,
+                        history_uid=context.history_uid,
+                        role="human",
+                        content=guide_result.transcript,
+                        name=context.character_config.human_name,
+                    )
+                await finalize_streamed_conversation(
+                    websocket_send=websocket_send,
+                    client_uid=client_uid,
+                )
+                if context.history_uid and full_response and not skip_history:
+                    store_message(
+                        conf_uid=context.character_config.conf_uid,
+                        history_uid=context.history_uid,
+                        role="ai",
+                        content=full_response,
+                        name=context.character_config.character_name,
+                        avatar=context.character_config.avatar,
+                    )
+                    logger.info(f"AI response: {full_response}")
+                return full_response
+
+            logger.warning(
+                f"Guide bridge did not produce audio, using staged fallback: "
+                f"{guide_result.error}"
+            )
+
+            # The gateway may have completed text generation even if its
+            # native audio failed. Reuse that text instead of rerunning LLM/ASR.
+            if guide_result.answer.strip():
+                if (
+                    context.history_uid
+                    and guide_result.transcript
+                    and not skip_history
+                ):
+                    store_message(
+                        conf_uid=context.character_config.conf_uid,
+                        history_uid=context.history_uid,
+                        role="human",
+                        content=guide_result.transcript,
+                        name=context.character_config.human_name,
+                    )
+                    human_stored = True
+
+                full_response = await process_agent_output(
+                    output=SentenceOutput(
+                        display_text=DisplayText(
+                            text=guide_result.answer,
+                            name=context.character_config.character_name,
+                            avatar=context.character_config.avatar,
+                        ),
+                        tts_text=guide_result.answer,
+                        actions=Actions(),
+                    ),
+                    character_config=context.character_config,
+                    live2d_model=context.live2d_model,
+                    tts_engine=context.tts_engine,
+                    websocket_send=websocket_send,
+                    tts_manager=tts_manager,
+                    translate_engine=context.translate_engine,
+                )
+                await finalize_conversation_turn(
+                    tts_manager=tts_manager,
+                    websocket_send=websocket_send,
+                    client_uid=client_uid,
+                )
+                if context.history_uid and full_response and not skip_history:
+                    store_message(
+                        conf_uid=context.character_config.conf_uid,
+                        history_uid=context.history_uid,
+                        role="ai",
+                        content=full_response,
+                        name=context.character_config.character_name,
+                        avatar=context.character_config.avatar,
+                    )
+                    logger.info(f"AI response: {full_response}")
+                return full_response
+
+            if guide_result.transcript:
+                input_text = guide_result.transcript
+                if not guide_result.transcription_sent:
+                    await websocket_send(
+                        json.dumps(
+                            {
+                                "type": "user-input-transcription",
+                                "text": input_text,
+                            },
+                            ensure_ascii=False,
+                        )
+                    )
+
         # Process user input
-        input_text = await process_user_input(
-            user_input, context.asr_engine, websocket_send
-        )
+        if not input_text:
+            input_text = await process_user_input(
+                user_input, context.asr_engine, websocket_send
+            )
 
         # Create batch input
         batch_input = create_batch_input(
@@ -68,8 +194,7 @@ async def process_single_conversation(
         )
 
         # Store user message (check if we should skip storing to history)
-        skip_history = metadata and metadata.get("skip_history", False)
-        if context.history_uid and not skip_history:
+        if context.history_uid and not skip_history and not human_stored:
             store_message(
                 conf_uid=context.character_config.conf_uid,
                 history_uid=context.history_uid,
@@ -137,11 +262,6 @@ async def process_single_conversation(
             # full_response will contain partial response before error
         # --- End processing agent response ---
 
-        # Wait for any pending TTS tasks
-        if tts_manager.task_list:
-            await asyncio.gather(*tts_manager.task_list)
-            await websocket_send(json.dumps({"type": "backend-synth-complete"}))
-
         await finalize_conversation_turn(
             tts_manager=tts_manager,
             websocket_send=websocket_send,
@@ -164,11 +284,17 @@ async def process_single_conversation(
     except asyncio.CancelledError:
         logger.info(f"🤡👍 Conversation {session_emoji} cancelled because interrupted.")
         raise
+    except WebSocketDisconnect:
+        logger.info(f"Client disconnected during conversation {session_emoji}.")
+        return full_response
     except Exception as e:
         logger.error(f"Error in conversation chain: {e}")
-        await websocket_send(
-            json.dumps({"type": "error", "message": f"Conversation error: {str(e)}"})
-        )
+        try:
+            await websocket_send(
+                json.dumps({"type": "error", "message": f"Conversation error: {str(e)}"})
+            )
+        except Exception:
+            logger.debug("Client disconnected before the conversation error was sent")
         raise
     finally:
         cleanup_conversation(tts_manager, session_emoji)
