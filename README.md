@@ -9,8 +9,8 @@
 |---|---|---|
 | 数字人、Live2D、文字/半双工语音对话、手动打断 | Open-LLM-VTuber 1.2.1 | http://127.0.0.1:12393 |
 | 景区知识解析、向量化、混合检索与引用 | Dify 1.20.0 | http://127.0.0.1 |
-| 景区知识与对话记录网关 | `guide-pwa/backend`，提供 OpenAI 兼容接口 | http://127.0.0.1:8000 |
-| 知识库、数字人形象、感受度、数据大屏 | `guide-pwa/admin` | http://127.0.0.1:5174 |
+| 景区知识与对话记录网关 | `scenic-guide/backend`，提供 OpenAI 兼容接口 | http://127.0.0.1:8000 |
+| 知识库、数字人形象、感受度、数据大屏 | `scenic-guide/admin` | http://127.0.0.1:5174 |
 
 Dify 在项目中不是数字人渲染器，也不负责语音；它承担 **RAG 知识层**：接收景区
 Word/Markdown 资料，完成解析、分块、Embedding、向量存储、混合检索和 Rerank，
@@ -20,9 +20,27 @@ Word/Markdown 资料，完成解析、分块、Embedding、向量存储、混合
 
 数字人默认使用已接入的 `deepfish`（DeepFish 大肥鱼）Live2D 皮套，不制作新服装。
 该模型仅用于课程设计和非商业演示，作者、来源与许可见
-`app-v2/live2d-models/deepfish/MODEL_NOTICE.md`。
+`digital-human/live2d-models/deepfish/MODEL_NOTICE.md`。
 多模态模型统一表述为 **Qwen3-Omni**；未配置 `DASHSCOPE_API_KEY` 时，
 文本问答仍可使用 Dify 或 SQLite 本地知识检索结果完成降级演示。
+
+## 目录结构
+
+| 目录 | 用途 |
+|---|---|
+| `scenic-guide/` | 当前景区向导主工程：FastAPI 知识网关、Vue 管理后台、Dify 部署配置与数据库脚本 |
+| `digital-human/` | Open-LLM-VTuber 数字人客户端：Live2D、语音对话与前端资源 |
+| `demo-launcher/` | `数字人控制台.exe` 的 C# 源码与图标构建脚本 |
+| `tools/` | 源码展示导航等辅助工具 |
+| `知识库/` | 景区原始资料、知识库示范数据 |
+| `技术文档/` | 当前技术设计、验收报告与源码导览 |
+| `课程设计文档/` | 正式课程设计提交材料 |
+| `legacy/` | 已退出当前基线的旧原型与上游 Git 备份，仅作追溯 |
+| `logs/` | 本地运行日志，不属于交付源码 |
+
+旧目录 `guide-pwa/`、`app-v2/`、`launcher/` 已分别更名为
+`scenic-guide/`、`digital-human/`、`demo-launcher/`；旧原型 `AI/`、`backend/`、
+`flutter/`、`manager/` 已统一收进 `legacy/`。
 
 ## 一键启动（推荐）
 
@@ -74,7 +92,7 @@ powershell -ExecutionPolicy Bypass -File .\start-demo.ps1 -SkipDify
 复制配置并填写真实密钥：
 
 ```powershell
-Copy-Item .\guide-pwa\.env.example .\guide-pwa\.env
+Copy-Item .\scenic-guide\.env.example .\scenic-guide\.env
 ```
 
 至少修改：
@@ -96,7 +114,7 @@ QWEN_OMNI_MODEL=qwen3.5-omni-flash
 - 检索：混合检索 + 通义 `gte-rerank-v2`；
 - 资料：历史文化与景点指南、结构化景点数据、运营信息补充；
 - 业务配置：`DIFY_BASE_URL`、`DIFY_API_KEY`、`DIFY_DATASET_ID` 位于
-  `guide-pwa/.env`，其中 Key 不提交仓库。
+  `scenic-guide/.env`，其中 Key 不提交仓库。
 - 启动器的“Dify 知识库”卡片和 `start-demo.ps1` 都可以自动启动 Docker
   Desktop 与 Compose；Dify 失败不会阻止其他三个服务启动，但后台会回退本地索引。
 
@@ -127,5 +145,21 @@ QWEN_OMNI_MODEL=qwen3.5-omni-flash
   `BV1KmxY66EZ3`，角色许可为 CC BY-NC-SA 4.0；仅用于课程设计，
   不得商用或二次分发模型文件。
 
-更细的运行说明见 `guide-pwa/README.md`；启动器设计与运行控制见
+更细的运行说明见 `scenic-guide/README.md`；启动器设计与运行控制见
 `技术文档/05_演示启动器与运行控制.md`。
+
+## 课程设计正式文档
+
+- [需求分析文档](课程设计文档/01_需求分析文档.md)
+- [概要设计文档](课程设计文档/02_概要设计文档.md)
+- [详细设计文档](课程设计文档/03_详细设计文档.md)
+- [数据库设计文档](课程设计文档/04_数据库设计文档.md)
+- [可行性分析文档](课程设计文档/05_可行性分析文档.md)
+
+Word 版本：
+
+- [需求分析文档](课程设计文档/Word版/01_需求分析文档.docx)
+- [概要设计文档](课程设计文档/Word版/02_概要设计文档.docx)
+- [详细设计文档](课程设计文档/Word版/03_详细设计文档.docx)
+- [数据库设计文档](课程设计文档/Word版/04_数据库设计文档.docx)
+- [可行性分析文档](课程设计文档/Word版/05_可行性分析文档.docx)

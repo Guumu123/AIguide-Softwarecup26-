@@ -8,7 +8,7 @@
 
 > **v5.0 架构覆盖（2026-11-18）**
 >
-> 本文的 Flutter、Android Native、`AudioRecord`/`AudioTrack` 与 Cubism Native 章节只保留为移动端后续演进参考，不再是本期实现基线。当前采用 **Web/PWA + Web Audio + PixiJS Live2D**，见 [`guide-pwa/`](../guide-pwa/README.md) 与 [`00_cleanroom_architecture.md`](../guide-pwa/docs/00_cleanroom_architecture.md)。
+> 本文的 Flutter、Android Native、`AudioRecord`/`AudioTrack` 与 Cubism Native 章节只保留为移动端后续演进参考，不再是本期实现基线。当前采用 **Web/PWA + Web Audio + PixiJS Live2D**，见 [`scenic-guide/`](../scenic-guide/README.md) 与 [`00_cleanroom_architecture.md`](../scenic-guide/docs/00_cleanroom_architecture.md)。
 
 > 目标：把现有“文档型 RAG + 半双工录音上传 + 文档中的 Live2D”改造成可演示、可验收的“主流向量化知识库 + 可手动打断的半双工语音问答 + 端侧 Live2D 数字人”。
 >
@@ -409,7 +409,7 @@ CREATE INDEX kb_item_search_tsv_idx
 
 ## 5. Live2D
 
-> 本节保留 Android Native/Cubism 方案作为历史参考；当前实现使用浏览器 PixiJS + `pixi-live2d-display`，见 [`guide-pwa`](../guide-pwa/README.md) 与当前架构文档。
+> 本节保留 Android Native/Cubism 方案作为历史参考；当前实现使用浏览器 PixiJS + `pixi-live2d-display`，见 [`scenic-guide`](../scenic-guide/README.md) 与当前架构文档。
 
 ### 5.1 渲染位置
 

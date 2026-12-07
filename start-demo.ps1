@@ -91,7 +91,7 @@ function Start-Dify {
         return $true
     }
 
-    $composeRoot = Join-Path $root "guide-pwa\infra\dify\docker"
+    $composeRoot = Join-Path $root "scenic-guide\infra\dify\docker"
     $composeFile = Join-Path $composeRoot "docker-compose.yaml"
     if (-not (Test-Path -LiteralPath $composeFile)) {
         Write-Warning "Dify Compose file not found: $composeFile"
@@ -157,11 +157,11 @@ function Start-Dify {
     return $true
 }
 
-$backendRoot = Join-Path $root "guide-pwa\backend"
+$backendRoot = Join-Path $root "scenic-guide\backend"
 $backendPython = Join-Path $backendRoot ".venv\Scripts\python.exe"
-$avatarRoot = Join-Path $root "app-v2"
+$avatarRoot = Join-Path $root "digital-human"
 $avatarPython = Join-Path $avatarRoot ".venv\Scripts\python.exe"
-$adminRoot = Join-Path $root "guide-pwa\admin"
+$adminRoot = Join-Path $root "scenic-guide\admin"
 
 if (-not (Test-Path $backendPython)) {
     throw "Backend virtual environment not found: $backendPython"
@@ -170,7 +170,7 @@ if (-not (Test-Path $avatarPython)) {
     throw "Digital human virtual environment not found: $avatarPython"
 }
 if (-not (Test-Path (Join-Path $adminRoot "node_modules"))) {
-    throw "Admin dependencies not found. Run npm install in guide-pwa\admin first."
+    throw "Admin dependencies not found. Run npm install in scenic-guide\admin first."
 }
 
 if (-not (Get-ListenerPid -Port 8000)) {
@@ -223,7 +223,7 @@ else {
     $difyReady = Start-Dify
 }
 
-$envFile = Join-Path $root "guide-pwa\.env"
+$envFile = Join-Path $root "scenic-guide\.env"
 $omniConfigured = $false
 if (Test-Path $envFile) {
     $omniConfigured = [bool](

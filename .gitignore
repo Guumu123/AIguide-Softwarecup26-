@@ -31,13 +31,16 @@ build/
 # Local data that shouldn't be shared
 *.db
 *.sqlite3
+scenic-guide/var/demo/
 
 # Preserved upstream Git metadata for absorbed source trees
-.upstream/
-data/.git/
+legacy/upstream-repositories/
 
-# Superseded self-built visitor client; current baseline is guide-pwa/admin
-guide-pwa/web/
+# Superseded self-built visitor client; current baseline is scenic-guide/admin
+scenic-guide/web/
 
 # Upstream Dify source cloned for local deployment; keep only project docs
-guide-pwa/infra/dify/
+scenic-guide/infra/dify/
+
+# Local Codex build artifacts
+.codex-build/

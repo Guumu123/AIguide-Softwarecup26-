@@ -1,0 +1,175 @@
+{
+  "ui": {
+    "title": "景区数字人 · 源码展示导航",
+    "subtitle": "点击源码直接打开 VS Code 对应行；数据库按钮直接运行只读临时副本脚本",
+    "quickRun": "▶ 运行数据库模拟",
+    "footerReady": "就绪：点击源码打开 VS Code；F5 运行 Fast，Esc 关闭窗口。",
+    "statusPrefix": "最近操作：",
+    "openFailed": "打开失败",
+    "codeNotFound": "未检测到 VS Code 的 code 命令，请确认 VS Code 已安装。",
+    "demoStartedFast": "已启动数据库 Fast 模拟，请在终端查看 9 行输出。",
+    "demoStartedFull": "已启动数据库完整模拟，请在终端查看 12 步输出。",
+    "preloadStarted": "正在按顺序预开数据库源码标签...",
+    "preloadDone": "数据库源码标签已预开。",
+    "checkPaths": "检查全部路径",
+    "allPathsOk": "全部源码路径和行号检查通过。",
+    "pathsFailedTitle": "路径检查发现问题",
+    "dbPanelTitle": "数据库 90 秒",
+    "dbPanelIntro": "优先讲主键和外键。脚本使用只读源库的临时副本，不修改真实 guide.db。",
+    "dbFactsTitle": "当前 SQLite 事实",
+    "dbFacts": [
+      "• 7 个主键：每张业务表 1 个",
+      "• 1 条物理外键：知识分块 → 知识文档",
+      "• 2 条逻辑关联：轮次/路线的 session_id",
+      "• 2 个复合唯一键：轮次、FAQ"
+    ],
+    "runFast": "运行 Fast 模拟（9 行）",
+    "runFull": "运行完整模拟（12 步）",
+    "preloadDatabase": "预开数据库 6 个源码标签",
+    "openDemoScript": "打开数据库模拟脚本",
+    "openRoadmap": "打开 5 分钟路线图",
+    "openDbGuide": "打开主键外键导览",
+    "openEvidence": "打开 P0 验收报告",
+    "tipTitle": "现场讲解顺序",
+    "tips": [
+      "1. store.py:249  当前 SQLite 建表",
+      "2. store.py:254  七个主键",
+      "3. store.py:324  唯一物理外键",
+      "4. store.py:276  两条逻辑关联",
+      "5. store.py:483  唯一键与幂等",
+      "6. 运行脚本后切到 001_init.sql:3"
+    ],
+    "safeNote": "脚本成功后自动删除临时副本。",
+    "shortcutHint": "快捷键：F5 运行 Fast · Esc 关闭",
+    "docsPanelTitle": "文档与自检",
+    "allOkayTitle": "检查通过"
+  },
+  "links": {
+    "demoScript": "scenic-guide/backend/scripts/demo_db.ps1",
+    "roadmap": "技术文档/15_五分钟源码展示路线图.md",
+    "dbGuide": "技术文档/16_数据库主键外键源码导览.md",
+    "evidence": "技术文档/13_P0验收实施报告.md"
+  },
+  "sections": [
+    {
+      "key": "start",
+      "title": "1. 启动与请求入口",
+      "time": "0:15–0:45",
+      "items": [
+        {
+          "label": "启动知识代理",
+          "path": "start-demo.ps1",
+          "line": 176
+        },
+        {
+          "label": "FastAPI 应用组装",
+          "path": "scenic-guide/backend/app/main.py",
+          "line": 8
+        }
+      ]
+    },
+    {
+      "key": "knowledge",
+      "title": "2. 知识检索主链路",
+      "time": "0:45–1:25",
+      "items": [
+        {
+          "label": "OpenAI 兼容入口",
+          "path": "scenic-guide/backend/app/api/openai_compat.py",
+          "line": 159
+        },
+        {
+          "label": "Dify 优先 / 本地回退",
+          "path": "scenic-guide/backend/app/services/retrieval.py",
+          "line": 13
+        },
+        {
+          "label": "Dify Dataset 检索",
+          "path": "scenic-guide/backend/app/services/dify.py",
+          "line": 31
+        }
+      ]
+    },
+    {
+      "key": "voice",
+      "title": "3. 数字人与语音接入",
+      "time": "1:25–1:50",
+      "items": [
+        {
+          "label": "数字人 LLM 配置",
+          "path": "digital-human/conf.yaml",
+          "line": 64
+        },
+        {
+          "label": "原生音频流桥接",
+          "path": "digital-human/src/open_llm_vtuber/conversations/guide_speech.py",
+          "line": 308
+        },
+        {
+          "label": "音频流接口",
+          "path": "scenic-guide/backend/app/api/chat.py",
+          "line": 150
+        }
+      ]
+    },
+    {
+      "key": "database",
+      "title": "4. 数据库源码：主键外键优先",
+      "time": "2:25–3:05",
+      "items": [
+        {
+          "label": "SQLite 建表入口",
+          "path": "scenic-guide/backend/app/services/store.py",
+          "line": 249
+        },
+        {
+          "label": "七个主键定义",
+          "path": "scenic-guide/backend/app/services/store.py",
+          "line": 254
+        },
+        {
+          "label": "唯一物理外键",
+          "path": "scenic-guide/backend/app/services/store.py",
+          "line": 324
+        },
+        {
+          "label": "轮次逻辑关联",
+          "path": "scenic-guide/backend/app/services/store.py",
+          "line": 276
+        },
+        {
+          "label": "ON CONFLICT 幂等",
+          "path": "scenic-guide/backend/app/services/store.py",
+          "line": 483
+        },
+        {
+          "label": "目标 PostgreSQL",
+          "path": "scenic-guide/db/001_init.sql",
+          "line": 3
+        }
+      ]
+    },
+    {
+      "key": "evidence",
+      "title": "5. 收尾资料与指标",
+      "time": "3:55–4:40",
+      "items": [
+        {
+          "label": "五分钟展示路线",
+          "path": "技术文档/15_五分钟源码展示路线图.md",
+          "line": 1
+        },
+        {
+          "label": "数据库主键外键导览",
+          "path": "技术文档/16_数据库主键外键源码导览.md",
+          "line": 1
+        },
+        {
+          "label": "P0 验收指标",
+          "path": "技术文档/13_P0验收实施报告.md",
+          "line": 15
+        }
+      ]
+    }
+  ]
+}
