@@ -1,13 +1,16 @@
 <script setup lang="ts">
 // 管理后台入口：集中定义页面模块、侧边栏分组和当前激活页面。
-import { computed, ref } from "vue";
+import { computed, onMounted, onUnmounted, ref } from "vue";
 import AuxiliaryView from "./views/AuxiliaryView.vue";
 import AvatarView from "./views/AvatarView.vue";
 import KnowledgeView from "./views/KnowledgeView.vue";
+import LoginView from "./views/LoginView.vue";
 import OverviewView from "./views/OverviewView.vue";
+import RuntimeView from "./views/RuntimeView.vue";
 import ScreenView from "./views/ScreenView.vue";
 import SentimentView from "./views/SentimentView.vue";
 import TourismAnalysisView from "./views/TourismAnalysisView.vue";
+import { loadAuthStatus, logout, restoreSession, useAdminSession } from "./auth";
 
 type Module = {
   key: string;
@@ -77,6 +80,15 @@ const modules: Module[] = [
   }
 ];
 
+// 运行控制承接原桌面控制台的服务启停能力，属于必选模块。
+modules.push({
+  key: "runtime",
+  title: "运行控制",
+  detail: "服务启停、数字人启动与审计日志",
+  status: "P0",
+  group: "必选模块"
+});
+
 // 当前页面 key；模板根据它切换到对应 Vue 视图。
 const activeKey = ref("overview");
 const active = computed(
@@ -84,10 +96,36 @@ const active = computed(
 );
 const p0 = modules.filter((item) => item.group === "必选模块");
 const p1 = modules.filter((item) => item.group === "辅助分析");
+
+// 管理员会话：未登录时只显示登录界面，看板数据一概不取。
+const { admin } = useAdminSession();
+
+function onAuthExpired() {
+  admin.value = null;
+}
+
+onMounted(async () => {
+  window.addEventListener("scenic-auth-expired", onAuthExpired);
+  try {
+    await loadAuthStatus();
+    await restoreSession();
+  } catch (reason) {
+    console.warn("鉴权状态读取失败", reason);
+  }
+});
+
+onUnmounted(() => {
+  window.removeEventListener("scenic-auth-expired", onAuthExpired);
+});
+
+async function signOut() {
+  await logout();
+}
 </script>
 
 <template>
-  <div class="admin-shell">
+  <LoginView v-if="!admin" />
+  <div v-else class="admin-shell">
     <aside class="sidebar">
       <div class="brand">
         <span>AI GUIDE · ADMIN</span>
@@ -135,11 +173,14 @@ const p1 = modules.filter((item) => item.group === "辅助分析");
         </div>
         <div class="head-actions">
           <el-tag type="warning" effect="plain">演示环境</el-tag>
+          <el-tag effect="plain">{{ admin.username }}</el-tag>
           <el-button>操作手册</el-button>
+          <el-button @click="signOut">退出登录</el-button>
         </div>
       </header>
 
-      <OverviewView v-if="activeKey === 'overview'" />
+      <RuntimeView v-if="activeKey === 'runtime'" />
+      <OverviewView v-else-if="activeKey === 'overview'" />
       <KnowledgeView v-else-if="activeKey === 'knowledge'" />
       <AvatarView v-else-if="activeKey === 'avatar'" />
       <SentimentView v-else-if="activeKey === 'sentiment'" />

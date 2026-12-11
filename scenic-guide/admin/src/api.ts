@@ -16,9 +16,67 @@ import type {
   TourismTrend
 } from "./types";
 
+export type AuditEntry = {
+  id: number;
+  username: string | null;
+  action: string;
+  target: string | null;
+  detail: string | null;
+  created_at: string;
+};
+
+// 桌面应用由 preload 注入后端绝对地址；浏览器调试时回退到 Vite 代理的相对路径。
+const API_BASE = (globalThis as { __SCENIC_API_BASE__?: string }).__SCENIC_API_BASE__ || "";
+const TOKEN_KEY = "scenic-admin-token";
+
+let authToken = "";
+
+export function apiUrl(path: string): string {
+  return API_BASE + path;
+}
+
+export function setAuthToken(token: string): void {
+  authToken = token || "";
+  if (authToken) {
+    sessionStorage.setItem(TOKEN_KEY, authToken);
+  } else {
+    sessionStorage.removeItem(TOKEN_KEY);
+  }
+}
+
+export function restoreAuthToken(): string {
+  if (!authToken) {
+    authToken = sessionStorage.getItem(TOKEN_KEY) || "";
+  }
+  return authToken;
+}
+
+function authHeaders(extra?: Record<string, string>): Record<string, string> {
+  const headers: Record<string, string> = { ...(extra || {}) };
+  if (authToken) {
+    headers.Authorization = `Bearer ${authToken}`;
+  }
+  return headers;
+}
+
+export async function request(path: string, init: RequestInit = {}): Promise<Response> {
+  const response = await fetch(apiUrl(path), {
+    ...init,
+    headers: authHeaders(init.headers as Record<string, string> | undefined)
+  });
+  if (response.status === 401) {
+    // 令牌失效时清空本地会话，App.vue 会退回登录页。
+    setAuthToken("");
+    if (typeof window !== "undefined") {
+      window.dispatchEvent(new Event("scenic-auth-expired"));
+    }
+  }
+  return response;
+}
+
 async function getJson<T>(path: string): Promise<T> {
   // 通用 GET 请求：后端错误优先读取 detail 字段。
-  const response = await fetch(path);
+  const response = await request(path);
   if (!response.ok) {
     const body = (await response.json().catch(() => ({}))) as {
       detail?: string;
@@ -40,7 +98,7 @@ export function getKnowledge(): Promise<KnowledgeData> {
 
 export async function retrieveKnowledge(query: string, topK = 4) {
   // 知识库检索测试，响应中的 source 用于区分 Dify 和本地回退。
-  const response = await fetch("/api/admin/knowledge/retrieve", {
+  const response = await request("/api/admin/knowledge/retrieve", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ query, top_k: topK })
@@ -65,7 +123,7 @@ export async function uploadKnowledge(file: File, docType = "景区资料") {
   const form = new FormData();
   form.append("file", file);
   form.append("doc_type", docType);
-  const response = await fetch("/api/admin/knowledge/upload", {
+  const response = await request("/api/admin/knowledge/upload", {
     method: "POST",
     body: form
   });
@@ -78,7 +136,7 @@ export async function uploadKnowledge(file: File, docType = "景区资料") {
 
 export async function deleteKnowledge(documentId: string) {
   // 删除文档时同时清理本地记录和 Dify 向量文档。
-  const response = await fetch(
+  const response = await request(
     `/api/admin/knowledge/documents/${encodeURIComponent(documentId)}`,
     { method: "DELETE" }
   );
@@ -99,7 +157,7 @@ export type FaqInput = {
 
 export async function saveFaq(faq: FaqInput, faqId?: string) {
   // 有 faqId 时更新，否则新增 FAQ。
-  const response = await fetch(
+  const response = await request(
     faqId
       ? `/api/admin/knowledge/faqs/${encodeURIComponent(faqId)}`
       : "/api/admin/knowledge/faqs",
@@ -117,7 +175,7 @@ export async function saveFaq(faq: FaqInput, faqId?: string) {
 }
 
 export async function deleteFaq(faqId: string) {
-  const response = await fetch(
+  const response = await request(
     `/api/admin/knowledge/faqs/${encodeURIComponent(faqId)}`,
     { method: "DELETE" }
   );
@@ -137,7 +195,7 @@ export async function getAvatar(): Promise<{
 
 export async function saveAvatar(profile: AvatarProfile) {
   // 保存形象记录；实际 Live2D 皮套仍由 digital-human/conf.yaml 决定。
-  const response = await fetch("/api/admin/avatar", {
+  const response = await request("/api/admin/avatar", {
     method: "PUT",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(profile)
@@ -164,6 +222,29 @@ export async function getConversations() {
   return getJson<{ source: string; total: number; items: import("./types").Conversation[] }>(
     "/api/admin/conversations"
   );
+}
+
+export async function writeAudit(action: string, target?: string, detail?: string) {
+  // 管理端与桌面应用共用的审计写入入口。
+  const response = await request("/api/admin/audit", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ action, target: target ?? null, detail: detail ?? null })
+  });
+  const body = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    throw new Error(body.detail || "写入审计日志失败");
+  }
+  return body as { ok: boolean };
+}
+
+export async function getAudit(limit = 50): Promise<{ items: AuditEntry[] }> {
+  const response = await request(`/api/admin/audit?limit=${limit}`);
+  const body = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    throw new Error(body.detail || "读取审计日志失败");
+  }
+  return body as { items: AuditEntry[] };
 }
 
 export function getRouteAnalytics(): Promise<RouteAnalytics> {

@@ -1,0 +1,16 @@
+{
+  "name": "scenic-guide-desktop",
+  "version": "0.1.0",
+  "private": true,
+  "description": "景区向导管理台：管理员专属的本地桌面应用（Electron 外壳）",
+  "main": "main.cjs",
+  "scripts": {
+    "start": "electron .",
+    "build:renderer": "npm --prefix ../admin run build",
+    "dist": "electron-builder --dir"
+  },
+  "devDependencies": {
+    "electron": "^45.7.0",
+    "electron-builder": "^26.18.0"
+  }
+}
