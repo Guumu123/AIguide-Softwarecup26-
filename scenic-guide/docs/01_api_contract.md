@@ -4,12 +4,12 @@
 
 | 方法 | 路径 | 说明 |
 |---|---|---|
-| GET | `/api/health` | 运行环境、Omni 与 Dify 配置状态 |
+| GET | `/api/health` | 运行环境、Omni 模型、SQLite 状态、本地文档/轮次数量及 Dify 配置状态 |
 | POST | `/api/chat` | 文本问答，返回完整文本和引用 |
 | POST | `/api/chat/audio` | WAV 音频问答，返回问题、文本、引用和 PCM |
 | POST | `/api/chat/audio/stream` | WAV 音频问答，SSE 流式返回转写、文本、引用和 PCM 块 |
 | POST | `/api/transcribe` | 仅做 Qwen3-Omni 音频转写 |
-| GET | `/api/avatar/config` | 读取已发布皮套、音色和讲解风格 |
+| GET | `/api/avatar/config` | 读取当前保存的皮套、音色和讲解风格；`published` 仅为状态字段，当前未做发布过滤 |
 | POST | `/api/routes/recommend` | 按兴趣、时长和同行类型生成路线 |
 | POST | `/api/routes/{route_id}/adopt` | 标记游客采用该路线 |
 
@@ -33,6 +33,7 @@
   "citations": [
     {"content": "灵山大佛通高88米……", "score": 0.96, "source": "景点事实表"}
   ],
+  "retrieval_source": "dify",
   "model": "qwen3.5-omni-flash",
   "audio_base64": null,
   "audio_format": "pcm_s16le",
@@ -105,12 +106,13 @@ text:                 # 可选；有文本时跳过转写
 | GET | `/api/admin/knowledge` | Dify 绑定、文档、FAQ |
 | POST | `/api/admin/knowledge/retrieve` | Top-K 检索测试 |
 | POST | `/api/admin/knowledge/upload` | 保存本地索引；配置 Dify 时同时提交解析 |
-| DELETE | `/api/admin/knowledge/documents/{id}` | 删除 Dify 文档 |
+| DELETE | `/api/admin/knowledge/documents/{id}` | 删除本地文档、知识分块；存在 `provider_doc_id` 时同时删除 Dify 文档 |
 | POST | `/api/admin/knowledge/faqs` | 新增本地 FAQ |
 | PUT | `/api/admin/knowledge/faqs/{id}` | 更新本地 FAQ |
 | DELETE | `/api/admin/knowledge/faqs/{id}` | 删除本地 FAQ |
 | GET | `/api/admin/avatar` | 读取形象配置 |
 | PUT | `/api/admin/avatar` | 保存形象配置 |
+| GET | `/api/admin/avatar/public` | 兼容别名，返回当前已保存的形象配置 |
 | GET | `/api/admin/sentiment` | 关注点、情感趋势、服务建议 |
 | GET | `/api/admin/dashboard` | 大屏指标与实时对话 |
 | GET | `/api/admin/conversations` | 对话轮次 |
@@ -238,7 +240,7 @@ QWEN_OMNI_AUDIO_FORMAT=pcm
 MAX_AUDIO_BYTES=8388608
 ```
 
-API Key 只在后端使用，不得进入 PWA 构建产物。
+API Key 只在后端使用，不得进入浏览器构建产物或前端配置。
 
 ## 5. Dify 配置
 

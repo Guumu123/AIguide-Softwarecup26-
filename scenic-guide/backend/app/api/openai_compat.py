@@ -1,3 +1,9 @@
+"""面向 Open-LLM-VTuber 的 OpenAI 兼容聊天接口。
+
+数字人只认识 /v1/chat/completions 协议，因此本模块把景区检索、Omni 生成、
+本地回退和对话落库封装成一个标准 Chat Completions 响应，避免修改上游底座。
+"""
+
 from __future__ import annotations
 
 import json
@@ -17,10 +23,12 @@ from app.services.store import store
 
 logger = logging.getLogger(__name__)
 router = APIRouter()
+# 对外暴露的固定模型名，实际模型由网关内部路由决定。
 MODEL_NAME = "scenic-guide"
 
 
 def _last_user_text(messages: list[dict]) -> str:
+    """从 OpenAI 消息列表中提取最后一条用户文本。"""
     for message in reversed(messages):
         if message.get("role") != "user":
             continue
@@ -64,6 +72,11 @@ def _query_bigrams(question: str) -> set[str]:
 
 
 def _best_sentence(question: str, citations: list) -> str:
+    """在引用片段中挑选与问题最相关的一句证据。
+
+    这里使用中文二元组和问题类型加权，重点保证高度、票价、时间等数字事实
+    不会被无关的长段落覆盖。
+    """
     bigrams = _query_bigrams(question)
     wants_number = bool(re.search(r"多少|几|高|长|宽|远|时间|票价|米|公里", question))
     wants_height = bool(re.search(r"多高|高度|通高|身高|总高", question))
@@ -103,6 +116,7 @@ def _best_sentence(question: str, citations: list) -> str:
 
 
 def _fallback_answer(question: str, citations: list) -> str:
+    """模型不可用或未配置 Key 时，用检索证据生成可演示的模板化回答。"""
     if not citations:
         return (
             "这个问题我在当前景区资料里没有找到可靠依据。"
@@ -116,6 +130,7 @@ def _fallback_answer(question: str, citations: list) -> str:
 
 
 async def _answer_text(question: str, context: list[str]) -> AsyncIterator[str]:
+    """优先流式调用 Omni；未配置 Key 时不产生内容，由调用方走本地回退。"""
     if omni.api_key:
         async for chunk in omni.stream_text(question, context):
             if chunk:
@@ -158,6 +173,11 @@ def _sse(payload: dict | str) -> str:
 
 @router.post("/chat/completions")
 async def chat_completions(request: Request):
+    """OpenAI 兼容入口：检索知识、生成回答并记录本轮对话。
+
+    stream=true 时按 Chat Completions chunk 协议返回 SSE；stream=false 时返回
+    一个完整的 chat.completion 对象。两条路径共享同一套检索和落库逻辑。
+    """
     body = await request.json()
     messages = body.get("messages") or []
     question = _last_user_text(messages)
@@ -167,11 +187,13 @@ async def chat_completions(request: Request):
     session_id = request.headers.get("x-session-id", "open-llm-vtuber")
     turn_id = uuid.uuid4().hex
 
+    # 先检索景区资料，再把引用文本作为 Omni 的上下文。
     citations, retrieval_source = await retrieve(question) if question else ([], "none")
     context = [item.content for item in citations]
     started = time.perf_counter()
 
     if not stream:
+        # 非流式路径：收集完整回答；Omni 异常时立即降级为本地证据句。
         parts: list[str] = []
         try:
             async for chunk in _answer_text(question, context):
@@ -182,6 +204,7 @@ async def chat_completions(request: Request):
         if not parts:
             parts = [_fallback_answer(question, citations)]
         answer = "".join(parts)
+        # 无论模型还是回退路径，都把本轮结果写入 SQLite 供后台统计。
         store.record_turn(
             session_id=session_id,
             turn_id=turn_id,
@@ -215,6 +238,7 @@ async def chat_completions(request: Request):
         )
 
     async def event_stream() -> AsyncIterator[str]:
+        """按 OpenAI SSE chunk 格式输出首角色帧、文本增量和结束帧。"""
         answer_parts: list[str] = []
         yield _sse(
             _chunk_payload(

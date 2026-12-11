@@ -1,3 +1,9 @@
+"""管理后台 HTTP 接口。
+
+覆盖知识库管理、数字人形象、游客感受度、数据大屏、对话记录和路线效果。
+没有真实持久化数据时返回明确标记为 sample 的演示数据，避免后台页面空白。
+"""
+
 from __future__ import annotations
 
 from datetime import datetime, timedelta, timezone
@@ -16,10 +22,12 @@ router = APIRouter(prefix="/admin", tags=["admin"])
 
 
 def _now() -> str:
+    """返回带时区的当前时间，供接口响应标注生成时间。"""
     return datetime.now(timezone.utc).isoformat()
 
 
 def _source(*, persisted: bool, dify_used: bool = False) -> str:
+    """生成响应来源标识：dify、local-db、dify+local-db 或 sample。"""
     parts: list[str] = []
     if dify_used:
         parts.append("dify")
@@ -29,6 +37,7 @@ def _source(*, persisted: bool, dify_used: bool = False) -> str:
 
 
 def _provider_document_id(payload: dict) -> str | None:
+    """兼容 Dify 不同版本的文档 ID 返回结构。"""
     document = payload.get("document")
     if isinstance(document, dict):
         return document.get("id")
@@ -163,11 +172,13 @@ SERVICE_SUGGESTIONS = [
 
 @router.get("/avatar/public")
 async def public_avatar() -> dict:
+    """游客端读取当前已保存的形象配置。"""
     return store.get_avatar()
 
 
 @router.get("/overview")
 async def overview() -> dict:
+    """数据总览：优先返回真实聚合，否则返回演示 KPI 和趋势。"""
     real = store.kpis()
     persisted = real["turn_count"] > 0
     if persisted:
@@ -226,6 +237,7 @@ async def overview() -> dict:
 
 @router.get("/knowledge")
 async def knowledge() -> dict:
+    """知识库总览：合并本地文档与 Dify 远程文档，并返回 FAQ。"""
     local_documents = store.list_documents()
     documents = local_documents
     faqs = store.list_faqs()
@@ -271,6 +283,7 @@ async def knowledge() -> dict:
 
 @router.post("/knowledge/retrieve")
 async def knowledge_retrieve(request: RetrieveRequest) -> dict:
+    """执行 Top-K 检索测试，并明确返回本次实际使用的检索来源。"""
     citations, source = await retrieve(request.query, top_k=request.top_k)
     if citations:
         return {
@@ -303,12 +316,14 @@ async def knowledge_upload(
     file: UploadFile = File(...),
     doc_type: str = Form(default="景区资料"),
 ) -> dict:
+    """保存文档到本地索引，并在配置 Dify 时同步提交解析。"""
     content = await file.read()
     if not content:
         raise HTTPException(status_code=400, detail="上传文件为空")
     if len(content) > 20 * 1024 * 1024:
         raise HTTPException(status_code=413, detail="文档超过 20 MiB 限制")
 
+    # 即使 Dify 不可用，也先保存本地副本，保证演示可以继续。
     document = store.add_document(
         filename=file.filename or "document",
         doc_type=doc_type,
@@ -353,6 +368,7 @@ async def knowledge_upload(
 
 @router.delete("/knowledge/documents/{document_id}")
 async def knowledge_delete(document_id: str) -> dict:
+    """删除本地文档和对应 Dify 文档；没有本地记录时视为远程文档 ID。"""
     local = store.get_document(document_id)
     provider_doc_id = (local or {}).get("provider_doc_id") or (
         document_id if not local else None
@@ -376,6 +392,7 @@ async def knowledge_delete(document_id: str) -> dict:
 
 @router.post("/knowledge/faqs")
 async def knowledge_faq_create(request: FaqUpsert) -> dict:
+    """新增本地 FAQ。"""
     faq = store.save_faq(
         faq_id=None,
         scenic_area="灵山胜境",
@@ -386,6 +403,7 @@ async def knowledge_faq_create(request: FaqUpsert) -> dict:
 
 @router.put("/knowledge/faqs/{faq_id}")
 async def knowledge_faq_update(faq_id: str, request: FaqUpsert) -> dict:
+    """更新指定 FAQ。"""
     faq = store.save_faq(
         faq_id=faq_id,
         scenic_area="灵山胜境",
@@ -398,6 +416,7 @@ async def knowledge_faq_update(faq_id: str, request: FaqUpsert) -> dict:
 
 @router.delete("/knowledge/faqs/{faq_id}")
 async def knowledge_faq_delete(faq_id: str) -> dict:
+    """删除指定 FAQ。"""
     if not store.delete_faq(faq_id):
         raise HTTPException(status_code=404, detail="FAQ 不存在")
     return {"source": "local-db", "deleted": faq_id}
@@ -405,6 +424,7 @@ async def knowledge_faq_delete(faq_id: str) -> dict:
 
 @router.get("/avatar")
 async def avatar() -> dict:
+    """管理端读取数字人形象、音色和讲解风格配置。"""
     return {
         "source": "local-db",
         "generated_at": _now(),
@@ -414,6 +434,7 @@ async def avatar() -> dict:
 
 @router.put("/avatar")
 async def update_avatar(update: AvatarUpdate) -> dict:
+    """保存数字人形象配置；不会自动改写 digital-human/conf.yaml。"""
     profile = store.save_avatar(update.model_dump())
     return {
         "source": "local-db",
@@ -424,6 +445,7 @@ async def update_avatar(update: AvatarUpdate) -> dict:
 
 @router.get("/sentiment")
 async def sentiment() -> dict:
+    """游客感受度：有真实轮次时聚合，否则返回演示分布和建议。"""
     real = store.sentiment()
     if real.get("sample_size", 0) > 0:
         start = datetime.now(timezone.utc).astimezone().date() - timedelta(days=6)
@@ -464,6 +486,7 @@ async def sentiment() -> dict:
 
 @router.get("/dashboard")
 async def dashboard() -> dict:
+    """数据大屏：返回 KPI、小时趋势、热门问题、最近对话和健康指标。"""
     real = store.kpis()
     if real["turn_count"] > 0:
         health = store.dashboard_health()
@@ -546,6 +569,7 @@ async def dashboard() -> dict:
 
 @router.get("/conversations")
 async def conversations() -> dict:
+    """返回最近的对话轮次，供对话管理和落库证明使用。"""
     items = store.recent_turns(limit=100)
     if items:
         return {
@@ -564,6 +588,7 @@ async def conversations() -> dict:
 
 @router.get("/routes/analytics")
 async def route_analytics() -> dict:
+    """返回路线生成、采纳、完成、评分和兴趣分布。"""
     real = store.route_analytics()
     if real.get("generated", 0) > 0:
         return {

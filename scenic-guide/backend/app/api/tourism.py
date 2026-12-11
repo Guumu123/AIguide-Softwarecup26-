@@ -1,3 +1,9 @@
+"""游客运营分析的只读 HTTP 接口。
+
+数据来自独立的 tourism-analysis.db，只读取最新 ready 批次；接口统一注入
+日期、景点、类型、年龄、性别和同行人数筛选条件。
+"""
+
 from __future__ import annotations
 
 import sqlite3
@@ -20,6 +26,7 @@ def tourism_filters(
     gender: str | None = Query(default=None, max_length=24),
     group_size: int | None = Query(default=None, ge=1, le=20),
 ) -> TourismFilters:
+    """把 FastAPI 查询参数转换为领域筛选对象。"""
     return TourismFilters(
         date_from=date_from,
         date_to=date_to,
@@ -32,6 +39,7 @@ def tourism_filters(
 
 
 def run_query(query: Callable[[], dict]) -> dict:
+    """统一处理筛选校验错误和 SQLite 不可读错误。"""
     try:
         return query()
     except ValueError as exc:
@@ -45,6 +53,7 @@ def run_query(query: Callable[[], dict]) -> dict:
 
 @router.get("/meta")
 async def tourism_meta() -> dict:
+    """返回筛选项、日期范围、景点和类别等页面元信息。"""
     return run_query(tourism_store.meta)
 
 
@@ -52,6 +61,7 @@ async def tourism_meta() -> dict:
 async def tourism_overview(
     filters: TourismFilters = Depends(tourism_filters),
 ) -> dict:
+    """返回当前筛选范围内的游客数、记录数、满意度和消费指标。"""
     return run_query(lambda: tourism_store.overview(filters))
 
 
@@ -60,6 +70,7 @@ async def tourism_trends(
     granularity: str = Query(default="month", pattern="^(day|month)$"),
     filters: TourismFilters = Depends(tourism_filters),
 ) -> dict:
+    """返回按日或按月聚合的客流、游客数、满意度和消费趋势。"""
     return run_query(lambda: tourism_store.trends(filters, granularity))
 
 
@@ -78,6 +89,7 @@ async def tourism_attractions(
     offset: int = Query(default=0, ge=0),
     filters: TourismFilters = Depends(tourism_filters),
 ) -> dict:
+    """返回景点排名和样本量、满意度、停留时长、消费等指标。"""
     return run_query(
         lambda: tourism_store.attractions(
             filters,
@@ -93,6 +105,7 @@ async def tourism_attractions(
 async def tourism_profiles(
     filters: TourismFilters = Depends(tourism_filters),
 ) -> dict:
+    """按年龄段、性别和同行人数返回客群画像。"""
     return run_query(lambda: tourism_store.profiles(filters))
 
 
@@ -104,11 +117,13 @@ async def tourism_spending(
     ),
     filters: TourismFilters = Depends(tourism_filters),
 ) -> dict:
+    """返回门票、餐饮、购物、交通、娱乐的金额与占比。"""
     return run_query(lambda: tourism_store.spending(filters, group_by))
 
 
 @router.get("/quality")
 async def tourism_quality() -> dict:
+    """返回导入批次、重复键、类型冲突和维表文本变体等质量信息。"""
     return run_query(tourism_store.quality)
 
 
@@ -120,6 +135,7 @@ async def tourism_route_candidates(
     limit: int = Query(default=8, ge=1, le=50),
     min_sample: int = Query(default=30, ge=1, le=10000),
 ) -> dict:
+    """基于历史景点样本生成路线候选排序，不替代实时导航。"""
     return run_query(
         lambda: tourism_store.route_candidates(
             interests=interest,

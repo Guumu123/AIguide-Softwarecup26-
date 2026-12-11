@@ -1,3 +1,9 @@
+"""游客端辅助接口：形象配置和路线推荐。
+
+路线当前基于静态景点表、兴趣、可用时长和同行类型生成，不使用 GPS，
+生成结果会写入 route_recommendation 供后台做效果分析。
+"""
+
 from __future__ import annotations
 
 from fastapi import APIRouter, HTTPException
@@ -63,11 +69,13 @@ SPOTS = [
 
 @router.get("/avatar/config")
 async def avatar_config() -> dict:
+    """读取管理端保存的数字人形象配置。"""
     return store.get_avatar()
 
 
 @router.post("/routes/recommend")
 async def recommend_route(request: RouteRequest) -> dict:
+    """按兴趣、时长和同行类型生成一条可演示的静态路线。"""
     interests = set(request.interests)
     preferred = [
         spot
@@ -112,6 +120,7 @@ async def recommend_route(request: RouteRequest) -> dict:
         }
         for index, spot in enumerate(selected)
     ]
+    # 先落库再返回，确保后续可以统计采纳率、完成率和评分。
     route_id = store.record_route(
         session_id=request.session_id,
         interests=request.interests,
@@ -133,6 +142,7 @@ async def recommend_route(request: RouteRequest) -> dict:
 
 @router.post("/routes/{route_id}/adopt")
 async def adopt_route(route_id: int) -> dict:
+    """标记游客已采纳某条推荐路线。"""
     if not store.adopt_route(route_id):
         raise HTTPException(status_code=404, detail="路线不存在")
     return {"route_id": route_id, "adopted": True}

@@ -8,7 +8,7 @@
 
 > **v5.0 架构覆盖（2026-11-18）**
 >
-> 本文的 Flutter、Android Native、`AudioRecord`/`AudioTrack` 与 Cubism Native 章节只保留为移动端后续演进参考，不再是本期实现基线。当前采用 **Web/PWA + Web Audio + PixiJS Live2D**，见 [`scenic-guide/`](../scenic-guide/README.md) 与 [`00_cleanroom_architecture.md`](../scenic-guide/docs/00_cleanroom_architecture.md)。
+> 本文的 Flutter、Android Native、`AudioRecord`/`AudioTrack` 与 Cubism Native 章节只保留为移动端后续演进参考，不再是本期实现基线。当前采用 **Open-LLM-VTuber Web 前端 + Web Audio 半双工录音 + Live2D**，见 [`scenic-guide/`](../scenic-guide/README.md) 与 [`00_cleanroom_architecture.md`](../scenic-guide/docs/00_cleanroom_architecture.md)。
 
 > 目标：把现有“文档型 RAG + 半双工录音上传 + 文档中的 Live2D”改造成可演示、可验收的“主流向量化知识库 + 可手动打断的半双工语音问答 + 端侧 Live2D 数字人”。
 >
@@ -41,7 +41,7 @@
 | 是否继续用 ChromaDB + LangChain | 不继续用 | 知识规模小，独立向量库和框架抽象增加部署与排障成本 |
 | 语音交互怎么做 | **Qwen3-Omni 半双工语音问答 + 手动停止/打断** | 先保证稳定演示；全双工难度高，不作为本期目标 |
 | 语音链路 | 手动录音 → WAV → Qwen3-Omni 转写/回答 → 生成后播报；播报时可手动停止 | 半双工链路简单可控，避免自动 VAD 误触发和回声问题 |
-| Live2D 放在哪里 | 渲染、音频播放和口型驱动全部放在浏览器：PixiJS + `pixi-live2d-display` | Web/PWA 可直接交付桌面与手机，不依赖 Flutter 桥接 |
+| Live2D 放在哪里 | 渲染、音频播放和口型驱动全部放在浏览器，沿用 Open-LLM-VTuber Web 前端的 Live2D 实现 | 桌面浏览器直接演示，不依赖 Flutter 桥接 |
 | 口型怎么驱动 | 优先 viseme/音素时间戳；无时间戳时退回音频包络特征 | 音量只能让嘴“动”，viseme 才能让嘴“像在说话” |
 | 模型接入 | **Qwen3-Omni 为主**，Qwen3 文本 + FunASR + CosyVoice2 为降级 | DashScope OpenAI 兼容 Chat Completions；音频输入用 `input_audio`，输出按可播放音频适配 |
 | 数字人形象 | **只用开源 Live2D 皮套** | 课设不投入服装建模；管理端只配置皮套、音色、讲解风格 |
@@ -57,7 +57,7 @@
 
 ### 1.1 可以保留
 
-- Flutter 游客端、Vue 3 管理端、FastAPI 后端骨架。
+- Open-LLM-VTuber Web 游客端、Vue 3 管理端、FastAPI 后端骨架。
 - PostgreSQL、Redis、Alembic、Docker 的基础选型。
 - 管理端的知识库、数字人、报告、大屏页面入口。
 - Live2D 参数体系与情感表情方向。

@@ -1,0 +1,820 @@
+================================================================================
+AI 景区数字人向导（灵山小向导）　UML 九种图（PlantUML 源码）
+================================================================================
+项目基线：Open-LLM-VTuber 1.2.1 + scenic-guide 知识网关/管理后台 + Dify 1.20.0
+依据文档：课程设计文档 01 需求分析 / 02 概要设计 / 03 详细设计 / 04 数据库设计
+生成日期：2026-12-09
+
+【使用说明】
+1. 以下每段代码都是独立完整的 PlantUML 代码块，复制到任意 PlantUML 渲染器即可出图。
+2. 每段均已设置 Microsoft YaHei 字体与 dpi 150，导出的 PNG 可直接插入 Word。
+3. 活动图按业务阶段拆成 7-1、7-2、7-3 三段，因此共 11 段代码、11 张 PNG；
+   九种图的类型仍然齐全，拆分只为保证打印后文字不变形。
+4. 类名、接口名与源码保持一致（Store、DifyAdapter、OmniAdapter、GuideSpeechProxy 等），
+   用例名、状态名与说明文字使用中文，便于与课程设计文档、答辩口径对照。
+5. 图 4 顺序图与图 5 通信图描述同一场景（游客文字问答），消息编号一一对应。
+
+【九图清单】
+图 1  用例图：游客 / 运营 / 管理员 / 演示操作员（外部系统依赖写在图例）
+图 2  类图：实体层、服务与适配层、接口层、数字人桥接层
+图 3  对象图：一次“灵山大佛有多高”文字问答的对象快照
+图 4  顺序图：文字问答全链路（含 Dify 回退）
+图 5  通信图：与图 4 同一场景的对象链接与消息编号
+图 6  状态图：对话轮次 ConversationTurn 的生命周期
+图 7-1 活动图：语音输入与景区知识检索
+图 7-2 活动图：回答播报与手动打断
+图 7-3 活动图：知识文档上传与 Dify 索引同步
+图 8  组件图：表现层 / 会话层 / 网关层 / 适配层 / 数据层
+图 9  部署图：Windows 演示主机四服务 + Docker + 云端模型
+
+【与课程设计文档的编号对照】
+- 需求 FR-01 文字问答、FR-02 语音输入、FR-03 语音字幕 → 图 1 UC02/UC03/UC04、图 4、图 7-1/7-2
+- 需求 FR-05 知识检索、FR-19 异常降级 → 图 1 UC06、图 4 的 alt 分支、图 6 Fallback 状态
+- 需求 FR-07 文档上传、FR-08 检索测试 → 图 1 UC10/UC11、图 7-3
+- 需求 FR-11 感受度、FR-12 大屏、FR-16 游客分析 → 图 1 UC13/UC14/UC15、图 2 TourismStore 与实体
+- 需求 FR-18 服务启停 → 图 1 UC16、图 8、图 9
+- 数据库表：avatar_profile、conversation_session、conversation_turn、knowledge_document、
+  knowledge_chunk、faq、route_recommendation、tourism_import_batch、fact_tourism_visit、
+  dim_attraction → 图 2 实体类、图 3 对象属性
+- 概要设计 7.1 文字问答时序 → 图 4；7.2 语音问答时序 → 图 7-1/7-2；10.1 本机演示拓扑 → 图 9
+- 详细设计 5.1 对话轮次状态机 → 图 6；7.2 GuideSpeechProxy → 图 2、图 4、图 7-2
+- 技术栈：Qwen3-Omni（DashScope）、Dify 1.20.0、Edge TTS、SQLite、Vue 3 + Vite → 图 8、图 9
+
+
+================================================================================
+图 1　用例图（Use Case Diagram）
+================================================================================
+
+说明：跨包虚线按“指向的功能”着色——蓝 → 景区知识检索，绿 → 生成回答与语音，紫 → 语音转写；同一目标的多条连线同色，虚线样式与走向不变。
+
+@startuml
+skinparam defaultFontName "Microsoft YaHei"
+skinparam dpi 150
+skinparam shadowing false
+skinparam packageStyle rectangle
+skinparam linetype ortho
+left to right direction
+skinparam nodesep 40
+skinparam ranksep 40
+
+actor "游客" as Tourist
+actor "景区运营人员" as Operator
+actor "景区管理员" as Admin
+actor "演示操作员" as Demo
+
+rectangle "AI 景区数字人向导系统" {
+  rectangle "数字人交互" {
+    usecase "打开数字人页面" as UC01
+    usecase "文字提问" as UC02
+    usecase "半双工语音提问" as UC03
+    usecase "停止 / 打断播报" as UC04
+    usecase "查看引用与路线建议" as UC05
+  }
+  rectangle "知识问答" {
+    usecase "景区知识检索\n(Dify 优先 + 本地回退)" as UC06
+    usecase "生成回答与语音" as UC07
+    usecase "语音转写" as UC08
+    usecase "无答案兜底" as UC09
+  }
+  rectangle "管理后台" {
+    usecase "维护知识文档与 FAQ" as UC10
+    usecase "检索测试 Top-K" as UC11
+    usecase "配置数字人形象" as UC12
+    usecase "查看感受度与对话记录" as UC13
+    usecase "查看数据大屏" as UC14
+    usecase "查看游客运营分析" as UC15
+  }
+  rectangle "运行控制" {
+    usecase "启动 / 停止服务与查看日志" as UC16
+  }
+}
+
+Tourist --> UC01
+Tourist --> UC02
+Tourist --> UC03
+Tourist --> UC04
+Tourist --> UC05
+Operator --> UC10
+Operator --> UC11
+Operator --> UC12
+Operator --> UC13
+Admin --|> Operator
+Admin --> UC14
+Admin --> UC15
+Demo --> UC16
+
+UC02 .> UC06 #1F6FBF : <<include>>
+UC02 .> UC07 #2E8B57 : <<include>>
+UC03 .> UC08 #7B5EA7 : <<include>>
+UC03 .> UC06 #1F6FBF : <<include>>
+UC03 .> UC07 #2E8B57 : <<include>>
+UC04 .> UC07 #2E8B57 : <<extend>>
+UC05 .> UC07 #2E8B57 : <<extend>>
+UC09 .> UC07 #2E8B57 : <<extend>>
+legend bottom
+  外部系统依赖：Dify 知识库（Dataset API）、Qwen3-Omni（DashScope）、Edge TTS，
+  具体连接关系见图 8 组件图与图 9 部署图。
+endlegend
+@enduml
+
+
+
+
+================================================================================
+图 2　类图（Class Diagram）
+================================================================================
+
+@startuml
+skinparam defaultFontName "Microsoft YaHei"
+skinparam dpi 150
+skinparam shadowing false
+skinparam classAttributeIconSize 0
+skinparam packageStyle rectangle
+hide circle
+hide empty members
+skinparam nodesep 30
+skinparam ranksep 40
+
+package "实体层（SQLite）" {
+  class AvatarProfile {
+    - id : Integer = 1
+    - name : String
+    - skinId : String
+    - modelUrl : String
+    - voiceId : String
+    - voiceSpeed : Real
+    - speechStyle : String
+    - published : Integer
+  }
+  class ConversationSession {
+    - sessionId : String
+    - scenicArea : String
+    - startedAt : String
+    - lastSeenAt : String
+  }
+  class ConversationTurn {
+    - id : Integer
+    - sessionId : String
+    - turnId : String
+    - inputMode : InputMode
+    - userText : String
+    - answerText : String
+    - citationsJson : String
+    - retrievalSource : RetrievalSource
+    - finalEmotion : String
+    - firstAudioMs : Integer
+    - interrupted : Integer
+  }
+  class Citation {
+    - content : String
+    - score : Real
+    - source : RetrievalSource
+  }
+  class KnowledgeDocument {
+    - id : String
+    - filename : String
+    - docType : String
+    - status : DocumentStatus
+    - chunkCount : Integer
+    - providerDocId : String
+    - errorMessage : String
+  }
+  class KnowledgeChunk {
+    - id : Integer
+    - documentId : String
+    - ordinal : Integer
+    - content : String
+  }
+  class Faq {
+    - id : Integer
+    - scenicArea : String
+    - question : String
+    - answer : String
+    - priority : Integer
+    - enabled : Integer
+    - hitCount : Integer
+  }
+  class RouteRecommendation {
+    - id : Integer
+    - sessionId : String
+    - interestsJson : String
+    - routeJson : String
+    - adopted : Integer
+    - rating : Integer
+  }
+  class TourismImportBatch {
+    - batchId : String
+    - sourceFile : String
+    - etlVersion : String
+    - status : String
+    - rawRowCount : Integer
+    - factRowCount : Integer
+  }
+  class FactTourismVisit {
+    - visitId : String
+    - batchId : String
+    - touristId : String
+    - attractionId : String
+    - visitDate : String
+    - totalCost : Real
+    - satisfaction : Integer
+  }
+  class DimAttraction {
+    - batchId : String
+    - attractionId : String
+    - attractionName : String
+    - canonicalType : String
+    - contentVariantCount : Integer
+  }
+}
+
+package "服务与适配层" {
+  class Store {
+    + getAvatar() : AvatarProfile
+    + saveAvatar(profile) : AvatarProfile
+    + touchSession(sessionId) : void
+    + recordTurn(turn) : void
+    + recentTurns(limit) : List
+    + kpis() : Map
+    + sentiment() : Map
+    + addDocument(file) : KnowledgeDocument
+    + searchKnowledge(query) : List
+    + recordRoute(route) : Integer
+  }
+  class TourismStore {
+    + meta() : Map
+    + overview(filters) : Map
+    + trends(filters) : Map
+    + attractions(filters) : Map
+    + profiles(filters) : Map
+    + quality() : Map
+  }
+  class RetrievalService {
+    + retrieve(query, topK) : List
+    - searchLocal(query) : List
+  }
+  class DifyAdapter {
+    + retrieve(query, topK) : List
+    + uploadDocument(file) : String
+    + deleteDocument(documentId) : void
+    + listDocuments(limit) : List
+  }
+  class OmniAdapter {
+    + probe() : Boolean
+    + streamText(question, context) : Iterator
+    + streamSpeech(question, context) : Iterator
+    + transcribeAudio(wav) : String
+  }
+}
+
+package "接口层（FastAPI :8000）" {
+  class ChatAPI {
+    + chat(request) : ChatResponse
+    + chatAudio(file) : ChatResponse
+    + chatAudioStream(file) : Stream
+    + transcribe(file) : TranscriptionResponse
+  }
+  class OpenAICompatAPI {
+    + chatCompletions(request) : Stream
+  }
+  class AdminAPI {
+    + knowledge() : Map
+    + retrieve(request) : Map
+    + uploadDocument(file) : Map
+    + updateAvatar(update) : Map
+    + sentiment() : Map
+    + dashboard() : Map
+    + conversations() : Map
+  }
+  class TourismAPI {
+    + overview(filters) : Map
+    + trends(filters) : Map
+    + quality() : Map
+  }
+  class PublicAPI {
+    + recommendRoute(request) : Map
+    + adoptRoute(routeId) : Map
+  }
+}
+
+package "数字人桥接层（app-v2）" {
+  class GuideSpeechProxy {
+    - firstAudioWindowMs : Integer = 8000
+    + relayAudio(pcm) : void
+    + numpyToWav(pcm) : Bytes
+    + emitBatch(wav) : void
+  }
+}
+
+enum "InputMode" as InputMode {
+  text
+  voice
+}
+
+enum "RetrievalSource" as RetrievalSource {
+  dify
+  local
+  none
+}
+
+enum "DocumentStatus" as DocumentStatus {
+  stored
+  indexed_local
+  dify_submitted
+  local_only
+}
+
+ConversationSession "1" -- "0..*" ConversationTurn : 包含 >
+ConversationSession "1" -- "0..*" RouteRecommendation : 生成 >
+ConversationTurn "1" o-- "0..*" Citation : 引用 >
+KnowledgeDocument "1" *-- "0..*" KnowledgeChunk : 分块 >
+TourismImportBatch "1" -- "0..*" FactTourismVisit : 导入 >
+TourismImportBatch "1" -- "0..*" DimAttraction : 生成 >
+FactTourismVisit "0..*" --> "1" DimAttraction : 归属 >
+
+ConversationTurn ..> InputMode
+ConversationTurn ..> RetrievalSource
+KnowledgeDocument ..> DocumentStatus
+
+Store ..> ConversationTurn : 写入
+Store ..> KnowledgeDocument : 管理
+TourismStore ..> FactTourismVisit : 聚合
+RetrievalService ..> DifyAdapter : 优先调用
+RetrievalService ..> Store : 本地回退
+
+ChatAPI --> RetrievalService
+ChatAPI --> OmniAdapter
+ChatAPI --> Store
+OpenAICompatAPI --> RetrievalService
+OpenAICompatAPI --> OmniAdapter
+OpenAICompatAPI --> Store : recordTurn
+AdminAPI --> Store
+AdminAPI --> DifyAdapter
+TourismAPI --> TourismStore
+PublicAPI --> Store
+GuideSpeechProxy ..> ChatAPI : HTTP / SSE
+@enduml
+
+
+================================================================================
+图 3　对象图（Object Diagram）
+================================================================================
+
+@startuml
+skinparam defaultFontName "Microsoft YaHei"
+skinparam dpi 150
+skinparam shadowing false
+hide empty members
+
+object "avatar1 : AvatarProfile" as AV {
+  id = 1
+  name = "灵山小向导"
+  skinId = "deepfish"
+  voiceId = "zh-CN-XiaoxiaoNeural"
+  speechStyle = "story"
+  published = true
+}
+
+object "s20261209001 : ConversationSession" as SESS {
+  sessionId = "S-20261209-001"
+  scenicArea = "灵山胜境"
+  startedAt = "2026-12-09T09:12:31+08:00"
+  lastSeenAt = "2026-12-09T09:12:36+08:00"
+}
+
+object "t0001 : ConversationTurn" as TURN {
+  turnId = "T-0001"
+  inputMode = text
+  userText = "灵山大佛有多高？"
+  answerText = "灵山大佛通高 88 米，其中佛体 79 米，莲花座 9 米。"
+  retrievalSource = dify
+  model = "qwen3.5-omni-flash"
+  firstAudioMs = 2682
+  interrupted = false
+}
+
+object "c1 : Citation" as C1 {
+  content = "灵山大佛通高 88 米，佛体 79 米……"
+  score = 0.92
+  source = dify
+}
+
+object "c2 : Citation" as C2 {
+  content = "大佛于 1997 年落成，位于祥符禅寺后山……"
+  score = 0.81
+  source = dify
+}
+
+object "doc9f3c : KnowledgeDocument" as DOC {
+  id = "9f3c2a7d"
+  filename = "灵山胜境历史文化与景点指南.md"
+  status = dify_submitted
+  chunkCount = 42
+  providerDocId = "d-7c1e90ab"
+}
+
+object "chunk318 : KnowledgeChunk" as CHUNK {
+  id = 318
+  documentId = "9f3c2a7d"
+  ordinal = 7
+  content = "灵山大佛通高 88 米……"
+}
+
+AV -- SESS : 当前生效形象
+SESS -- TURN : 包含
+TURN o-- C1 : 引用
+TURN o-- C2 : 引用
+DOC *-- CHUNK : 分块
+CHUNK ..> C1 : 召回来源
+@enduml
+
+
+================================================================================
+图 4　顺序图（Sequence Diagram）——文字问答（含 Dify 回退）
+================================================================================
+
+@startuml
+skinparam defaultFontName "Microsoft YaHei"
+skinparam dpi 150
+skinparam shadowing false
+skinparam sequenceMessageAlign left
+autonumber
+
+actor "游客" as U
+participant "数字人前端\n(app-v2 Web)" as FE
+participant "数字人会话服务\napp-v2" as AV
+participant "OpenAI 兼容层\n/v1/chat/completions" as OC
+participant "检索服务\nRetrievalService" as R
+participant "DifyAdapter" as D
+database "Store\nguide.db" as S
+participant "OmniAdapter\nQwen3-Omni" as M
+
+U -> FE : 输入「灵山大佛有多高？」
+FE -> AV : WebSocket 会话事件(text)
+AV -> OC : POST /v1/chat/completions
+OC -> R : retrieve(query, top_k=4)
+R -> D : 混合检索 + Rerank
+alt Dify 有结果
+  D --> R : records（片段、分数、来源）
+  R --> OC : citations, source=dify
+else Dify 超时 / 鉴权失败 / 空结果
+  R -> S : searchKnowledge(query)
+  S --> R : 本地引用
+  R --> OC : citations, source=local / none
+end
+OC -> M : streamText(question, context)
+alt Omni 可用
+  M --> OC : 文本增量
+else 无 Key / 上游异常
+  OC -> OC : fallbackAnswer(question, citations)
+end
+OC -> S : recordTurn(轮次、引用、延迟)
+OC --> AV : SSE 文本增量 + [DONE]
+AV -> AV : Edge TTS 合成字幕与音频
+AV --> FE : 字幕 + audio 消息
+FE --> U : Live2D 口型、字幕与语音播报
+
+note over OC, S
+  每次请求携带 session_id 与 turn_id；
+  引用、模型名、首音频耗时一并落库。
+end note
+note over FE
+  旧 turn_id 的文本或音频不得进入新轮次。
+end note
+@enduml
+
+
+================================================================================
+图 5　通信图 / 协作图（Communication Diagram）——同一文字问答场景
+================================================================================
+
+说明：与图 4 描述同一场景，消息编号一一对应；每条链路只画一条线，「←」表示返回方向。
+
+@startuml
+skinparam defaultFontName "Microsoft YaHei"
+skinparam dpi 150
+skinparam shadowing false
+skinparam linetype polyline
+skinparam nodesep 55
+skinparam ranksep 55
+
+object "游客" as U
+object ":数字人前端" as FE
+object ":数字人会话服务" as AV
+object ":OpenAI 兼容层" as OC
+object ":检索服务" as R
+object ":DifyAdapter" as D
+object ":Store" as S
+object ":OmniAdapter" as M
+
+U --> FE : 1. 输入问题\n← 18. 口型、字幕与播报
+FE --> AV : 2. WebSocket 会话事件(text)\n← 17. 字幕 + audio 消息
+AV --> OC : 3. POST /v1/chat/completions\n← 15. SSE 文本增量 + [DONE]
+OC --> R : 4. retrieve(query, top_k)\n← 7 / 10. citations + source
+R --> D : 5. 混合检索 + Rerank\n← 6. records
+R --> S : 8. searchKnowledge(query)（回退）\n← 9. 本地引用
+OC --> M : 11. streamText(question, context)\n← 12. 文本增量
+OC --> S : 14. recordTurn(轮次、引用、延迟)
+@enduml
+
+
+================================================================================
+图 6　状态图（State Diagram）——对话轮次 ConversationTurn
+================================================================================
+
+@startuml
+skinparam defaultFontName "Microsoft YaHei"
+skinparam dpi 150
+skinparam shadowing false
+
+state "空闲 Idle" as Idle
+state "检索中 Retrieving" as Retrieving
+state "生成中 Generating" as Generating
+state "降级回答 Fallback" as Fallback
+state "播报中 Speaking" as Speaking
+state "已完成 Completed" as Completed
+state "已取消 Cancelled" as Cancelled
+state "失败 Failed" as Failed
+
+[*] --> Idle
+
+Idle --> Retrieving : 收到文字 / 语音输入
+Retrieving --> Generating : 命中引用（dify / local）
+Retrieving --> Fallback : 无引用 / Dify 失败
+Generating --> Speaking : 首个音频块就绪
+Generating --> Completed : 文本生成完毕
+Fallback --> Completed : 模板回答返回
+Speaking --> Completed : 播报结束
+
+Retrieving --> Cancelled : turn.cancel
+Generating --> Cancelled : turn.cancel
+Speaking --> Cancelled : 用户停止 / 打断
+
+Retrieving --> Failed : 上游异常
+Generating --> Failed : 上游异常
+Speaking --> Failed : 音频流中断
+
+Completed --> [*]
+Cancelled --> [*]
+Failed --> [*]
+
+note right of Retrieving
+  [守卫] Dify 检索超时 20 s、
+  Omni 连接 10 s；
+  超时即进入本地回退。
+end note
+note bottom of Cancelled
+  取消时保留已生成文本，
+  并写入 interrupted = 1。
+end note
+@enduml
+
+
+================================================================================
+图 7-1　活动图（Activity Diagram）——语音输入与景区知识检索
+================================================================================
+
+@startuml
+skinparam defaultFontName "Microsoft YaHei"
+skinparam dpi 150
+skinparam shadowing false
+
+start
+:游客点击「开始录音」，采集并提交 16 kHz 单声道 WAV;
+if (音频为空或超过 8 MiB?) then (是)
+  :返回 400，提示重新录音;
+  stop
+endif
+:GuideSpeechProxy 调用 /api/chat/audio/stream;
+:OmniAdapter 转写（失败回退 Windows System.Speech）;
+:检索：Dify 混合检索 + Rerank 优先，失败回退本地索引;
+if (存在可靠引用?) then (否)
+  :返回「暂无可靠资料」兜底话术;
+  stop
+endif
+:得到引用与来源标识（dify / local / none）;
+stop
+@enduml
+
+
+================================================================================
+图 7-2　活动图（Activity Diagram）——回答播报与手动打断
+================================================================================
+
+@startuml
+skinparam defaultFontName "Microsoft YaHei"
+skinparam dpi 150
+skinparam shadowing false
+
+start
+:streamSpeech 生成回答文本与原生音频;
+:SSE 返回 transcript / text.delta / audio.chunk;
+:桥接封装 300/500 ms WAV，按 20 ms RMS 计音量;
+fork
+  :播放 WAV，按 RMS 驱动 Live2D 口型;
+fork again
+  :同步滚动字幕与引用;
+end fork
+if (游客点击停止 / 打断?) then (是)
+  :取消轮次、清空播放队列，interrupted = 1;
+  :恢复闭嘴表情与 idle 状态;
+  stop
+endif
+:播报结束，记录首音频与总耗时;
+stop
+@enduml
+
+
+================================================================================
+图 7-3　活动图（Activity Diagram）——知识文档上传与 Dify 索引同步
+================================================================================
+
+@startuml
+skinparam defaultFontName "Microsoft YaHei"
+skinparam dpi 150
+skinparam shadowing false
+
+start
+:运营人员上传资料
+（Word / Markdown / TXT / CSV / JSON / XLSX）;
+:校验文件类型与大小（上限 20 MiB）;
+if (文件为空或超限?) then (是)
+  :返回 400，记录错误原因;
+  stop
+endif
+:Store 保存原文件（UUID 命名）并提取文本;
+if (可提取文本?) then (否)
+  :状态置为 stored，提示无可索引文本;
+  stop
+endif
+:按约 900 字符分块，写入 knowledge_chunk;
+:状态置为 indexed_local;
+if (Dify 已配置?) then (是)
+  :DifyAdapter 上传文档并触发解析;
+  if (上传成功?) then (是)
+    :保存 provider_doc_id，状态置为 dify_submitted;
+  else (否)
+    :状态置为 local_only，记录 error_message;
+  endif
+else (否)
+  :仅本地可用，保持 indexed_local;
+endif
+:管理端检索测试（Top-K 1–10），展示片段与来源;
+:页面按状态展示文档，支持删除并同步 Dify;
+stop
+@enduml
+
+
+================================================================================
+图 8　组件图（Component Diagram）
+================================================================================
+
+@startuml
+skinparam defaultFontName "Microsoft YaHei"
+skinparam dpi 150
+skinparam shadowing false
+skinparam componentStyle rectangle
+skinparam linetype ortho
+skinparam nodesep 40
+skinparam ranksep 50
+
+package "表现层" {
+  component "数字人 Web 前端\nLive2D / 字幕 / 播放队列" as WEB
+  component "Vue 管理后台\n知识·形象·感受度·大屏·分析" as ADMINWEB
+  component "数字人控制台.exe\n端口检测 / 进程启停" as LAUNCHER
+}
+package "交互与会话层（app-v2，:12393）" {
+  component "Open-LLM-VTuber 会话服务\nWebSocket / Agent / TTS" as AV
+  component "GuideSpeechProxy\nSSE 音频桥接 / WAV 封装" as PROXY
+}
+package "业务网关层（FastAPI，:8000）" {
+  component "问答 API\n/api/chat*" as CHATAPI
+  component "OpenAI 兼容层\n/v1/chat/completions" as OAIAPI
+  component "管理 API\n/api/admin/*" as ADMINAPI
+  component "游客分析 API\n/api/admin/tourism/*" as TOURAPI
+  component "路线 API\n/api/routes/*" as ROUTEAPI
+}
+package "适配与服务层" {
+  component "RetrievalService\nDify 优先 + 本地回退" as RETRIEVAL
+  component "DifyAdapter" as DIFYAD
+  component "OmniAdapter\n文本 / 转写 / 原生音频" as OMNIAD
+  component "Store\nSQLite 业务仓储" as STORE
+  component "TourismStore\n只读分析仓储" as TSTORE
+}
+database "guide.db" as GDB
+database "tourism-analysis.db" as TDB
+folder "var/knowledge\n上传原文件" as FILES
+cloud "Dify 1.20\n解析 / 向量 / Rerank" as DIFY
+cloud "DashScope\nQwen3-Omni" as OMNI
+cloud "Edge TTS\n失败回退系统语音" as TTS
+
+WEB --> AV
+ADMINWEB --> ADMINAPI
+ADMINWEB --> TOURAPI
+LAUNCHER ..> AV : 启停四类服务
+AV --> OAIAPI : OpenAI 协议
+AV --> PROXY : 原生音频
+AV --> TTS : 语音合成
+PROXY --> CHATAPI : SSE
+CHATAPI --> RETRIEVAL
+CHATAPI --> OMNIAD
+OAIAPI --> RETRIEVAL
+OAIAPI --> OMNIAD
+OAIAPI --> STORE
+ADMINAPI --> STORE
+ADMINAPI --> DIFYAD
+ADMINAPI --> FILES
+TOURAPI --> TSTORE
+ROUTEAPI --> STORE
+RETRIEVAL --> DIFYAD
+RETRIEVAL --> STORE
+DIFYAD --> DIFY
+OMNIAD --> OMNI
+STORE --> GDB
+TSTORE --> TDB
+@enduml
+
+
+================================================================================
+图 9　部署图（Deployment Diagram）
+================================================================================
+
+@startuml
+skinparam defaultFontName "Microsoft YaHei"
+skinparam dpi 150
+skinparam shadowing false
+skinparam componentStyle rectangle
+skinparam nodesep 40
+skinparam ranksep 50
+
+node "浏览器（游客 / 运营终端）\nEdge / Chromium" as BROWSER {
+  component "数字人页面\nhttp://127.0.0.1:12393" as PAGE
+  component "管理后台页面\nhttp://127.0.0.1:5174" as ADMINPAGE
+}
+
+node "Windows 10/11 演示主机（服务仅绑定 127.0.0.1）" as HOST {
+  node "app-v2 Python 环境" as AVNODE {
+    component "Open-LLM-VTuber\n:12393" as AV
+    artifact "conf.yaml" as CONF
+  }
+  node "backend Python 环境" as APPNODE {
+    component "FastAPI 知识网关\n:8000" as API
+    artifact ".env\n密钥不入库" as ENV
+    database "guide.db\nSQLite WAL" as GDB
+    database "tourism-analysis.db\n只读" as TDB
+  }
+  node "Node.js + Vite" as WEBNODE {
+    component "管理后台\n:5174" as ADMINWEB
+  }
+  node "Docker Desktop" as DOCKER {
+    node "Dify Compose 容器组" as DIFYC {
+      component "Dify API / Web\n:80" as DIFY
+      database "PostgreSQL / Weaviate" as DIFYDB
+    }
+  }
+  component "数字人控制台.exe\n端口检测 / 进程启停\n日志写入 logs/demo" as LAUNCHER
+}
+
+cloud "阿里云 DashScope" as DASH {
+  component "Qwen3-Omni\nqwen3.5-omni-flash" as OMNI
+}
+cloud "Edge TTS 在线服务" as EDGE
+
+BROWSER --> AV : HTTP / WS 12393
+BROWSER --> ADMINWEB : HTTP 5174
+ADMINWEB --> API : HTTP 8000
+AV --> API : HTTP 8000
+API --> DIFY : HTTP 80
+API --> OMNI : HTTPS
+API --> EDGE : HTTPS
+DIFY --> DIFYDB
+API --> GDB
+API --> TDB
+
+legend right
+  四端口：8000 知识网关 / 12393 数字人 /
+  5174 管理后台 / 80 Dify。
+  启动顺序：知识网关 → 数字人 → 管理后台，
+  Dify 按需启动 Docker Desktop 与 Compose。
+  单机演示，不做高可用集群。
+end legend
+@enduml
+
+
+================================================================================
+九图之间的关系（答辩时可这样串联）
+================================================================================
+1. 图 1 从角色出发界定系统边界：游客要问答与打断，运营要维护知识与形象，
+   管理员要看大屏与分析，演示操作员要保证四服务可启停。
+2. 图 2 把这些用例落到类与表：ConversationTurn 记录每轮问答，KnowledgeDocument /
+   KnowledgeChunk 支撑检索，AvatarProfile 保存形象配置，TourismStore 只读分析库。
+3. 图 3 用一次真实问答的快照验证图 2 的多重度与取值：一个会话包含多个轮次，
+   一个轮次带多条引用，一个文档包含多个分块。
+4. 图 4 与图 5 描述同一文字问答场景：图 4 强调时间顺序与 Dify 回退分支，
+   图 5 强调对象之间的静态链接与消息编号。
+5. 图 6 把图 4 中一轮问答抽象成状态机，明确 Retrieving / Generating / Speaking
+   的可取消与可失败路径。
+6. 图 7-1 至 7-3 展开语音输入、播报打断与知识上传三条操作流程，对应
+   “问答输入”“回答输出”和“知识供给”三个业务闭环。
+7. 图 8 给出实现视角的组件依赖，图 9 给出本机部署视角的节点、端口与外部服务，
+   与概要设计 10.1 的本机演示拓扑一致。

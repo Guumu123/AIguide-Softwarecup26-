@@ -1,4 +1,5 @@
 <script setup lang="ts">
+// 数据大屏：展示实时 KPI、小时服务趋势、热门问题和最近对话。
 import type { EChartsOption } from "echarts";
 import { ElMessage } from "element-plus";
 import { computed, onMounted, ref } from "vue";
@@ -10,6 +11,7 @@ const data = ref<DashboardData>();
 const loading = ref(true);
 
 const hourlyOption = computed<EChartsOption>(() => ({
+  // 小时趋势：柱状图表示服务人次，折线表示问答轮次。
   tooltip: { trigger: "axis" },
   legend: {
     top: 0,
@@ -52,6 +54,7 @@ const hourlyOption = computed<EChartsOption>(() => ({
 }));
 
 onMounted(async () => {
+  // 页面加载时拉取大屏聚合数据。
   try {
     data.value = await getDashboard();
   } catch (error) {

@@ -78,8 +78,8 @@ Dify 当前负责：
 
 | 项目 | 路径/值 |
 |---|---|
-| 官方源码 | `guide-pwa/infra/dify/` |
-| Compose 目录 | `guide-pwa/infra/dify/docker/` |
+| 官方源码 | `scenic-guide/infra/dify/` |
+| Compose 目录 | `scenic-guide/infra/dify/docker/` |
 | 版本 | 1.20.0 |
 | 控制台 | `http://127.0.0.1` |
 | API 前缀 | `http://127.0.0.1/v1` |
@@ -90,8 +90,8 @@ Dify 当前负责：
 
 ```powershell
 git clone --depth 1 --branch 1.20.0 `
-  https://github.com/langgenius/dify.git guide-pwa/infra/dify
-cd guide-pwa/infra/dify/docker
+https://github.com/langgenius/dify.git scenic-guide/infra/dify
+cd scenic-guide/infra/dify/docker
 Copy-Item .env.example .env
 docker compose up -d
 docker compose ps
@@ -143,7 +143,7 @@ SQLite，避免把行级明细、重复景点长文本和无关运营字段灌�
 ### 3.4 业务环境变量
 
 在 Dify 中为 Dataset 创建仅限该知识库的 API Key，然后写入
-`guide-pwa/.env`：
+`scenic-guide/.env`：
 
 ```text
 DIFY_BASE_URL=http://127.0.0.1/v1
@@ -159,7 +159,7 @@ DIFY_RERANK_MODEL=gte-rerank-v2
 
 ### 4.1 检索
 
-`guide-pwa/backend/app/services/dify.py` 使用：
+`scenic-guide/backend/app/services/dify.py` 使用：
 
 ```text
 POST /v1/datasets/{dataset_id}/retrieve
@@ -212,7 +212,7 @@ DELETE /v1/datasets/{dataset_id}/documents/{document_id}
 - 状态检测使用本机 `80` 端口，与其余三个服务一致；
 - 点击“启动”时先请求 `http://127.0.0.1/`，未就绪则检查 Docker/Compose；
 - Docker 引擎停止时，启动 Docker Desktop，最多等待 180 秒；
-- 在 `guide-pwa/infra/dify/docker` 执行 `docker compose up -d`，最多等待 300 秒；
+- 在 `scenic-guide/infra/dify/docker` 执行 `docker compose up -d`，最多等待 300 秒；
 - 轮询 Dify Web，最多等待 180 秒；成功后卡片显示“运行中”；
 - 点击“停止”执行 `docker compose stop`，不删除数据卷，也不退出 Docker Desktop；
 - “启动全部”包含 Dify，“停止全部”会先停止 Dify 再停止业务进程。
@@ -223,7 +223,7 @@ Docker 输出和退出码写入 `logs/demo/console-dify.log`。Dify 不是知识
 
 ### 4.5 回退与诊断
 
-`guide-pwa/backend/app/services/retrieval.py` 优先请求 Dify。以下情况记录警告并
+`scenic-guide/backend/app/services/retrieval.py` 优先请求 Dify。以下情况记录警告并
 回退本地索引：
 
 - Dify 未配置；
@@ -336,7 +336,7 @@ Dify 远端存在 = false
 ### 5.6 自动化测试
 
 ```powershell
-cd D:\Desktop\softwarecup\guide-pwa\backend
+cd D:\Desktop\softwarecup\scenic-guide\backend
 .\.venv\Scripts\python.exe -m pytest -q
 ```
 
@@ -358,7 +358,7 @@ cd D:\Desktop\softwarecup\guide-pwa\backend
 ### 6.1 常用命令
 
 ```powershell
-cd guide-pwa/infra/dify/docker
+cd scenic-guide/infra/dify/docker
 docker compose ps
 docker compose logs -f api
 docker compose logs -f worker
@@ -402,13 +402,13 @@ multipart 客户端不受影响；排障时应先查看实际 multipart `filenam
 
 ## 8. 相关文件
 
-- 部署说明：`guide-pwa/infra/README.md`
-- 启动器：`launcher/Program.cs`、`数字人控制台.exe`
+- 部署说明：`scenic-guide/infra/README.md`
+- 启动器：`demo-launcher/Program.cs`、`数字人控制台.exe`
 - 命令行启动：`start-demo.ps1`
 - 启动器文档：`技术文档/05_演示启动器与运行控制.md`
-- 适配器：`guide-pwa/backend/app/services/dify.py`
-- 检索回退：`guide-pwa/backend/app/services/retrieval.py`
-- 管理接口：`guide-pwa/backend/app/api/admin.py`
-- 配置：`guide-pwa/backend/app/config.py`
-- 回归测试：`guide-pwa/backend/tests/test_dify_adapter.py`
-- 环境变量模板：`guide-pwa/.env.example`
+- 适配器：`scenic-guide/backend/app/services/dify.py`
+- 检索回退：`scenic-guide/backend/app/services/retrieval.py`
+- 管理接口：`scenic-guide/backend/app/api/admin.py`
+- 配置：`scenic-guide/backend/app/config.py`
+- 回归测试：`scenic-guide/backend/tests/test_dify_adapter.py`
+- 环境变量模板：`scenic-guide/.env.example`

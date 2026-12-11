@@ -1,3 +1,9 @@
+"""文本、语音和流式问答的 HTTP 接口。
+
+这些接口直接服务 Web/PWA 和数字人适配层，负责在 Omni、检索层和 SQLite
+之间组织一次完整问答，并通过 SSE 把文本与音频分片尽早推给浏览器。
+"""
+
 import base64
 import asyncio
 import json
@@ -22,6 +28,7 @@ def _sse(event: dict) -> str:
 
 @router.post("/chat", response_model=ChatResponse)
 async def chat(request: ChatRequest) -> ChatResponse:
+    """普通文本问答：检索后调用 Omni 文本流并记录本轮结果。"""
     started = time.perf_counter()
     citations, retrieval_source = await retrieve(request.text)
     context = [item.content for item in citations]
@@ -85,6 +92,7 @@ async def chat_audio(
     session_id: str = Form(default="audio"),
     turn_id: str = Form(default="audio-turn"),
 ) -> ChatResponse:
+    """完整音频问答：转写、检索、生成文本和音频后一次性返回。"""
     started = time.perf_counter()
     wav = await audio.read()
     try:
@@ -154,6 +162,7 @@ async def chat_audio_stream(
     session_id: str = Form(default="audio"),
     turn_id: str = Form(default="audio-turn"),
 ) -> StreamingResponse:
+    """流式音频问答：通过 SSE 依次返回转写、引用、文本增量和 PCM 分片。"""
     if not omni.api_key:
         raise HTTPException(
             status_code=503,
@@ -166,6 +175,7 @@ async def chat_audio_stream(
         raise HTTPException(status_code=413, detail="audio payload exceeds limit")
 
     async def event_stream():
+        """执行一轮语音问答，并在可播放音频产生时立即下发。"""
         started = time.perf_counter()
         question = text.strip()
         citations = []
@@ -175,6 +185,7 @@ async def chat_audio_stream(
         seq = 0
         try:
             if not question:
+                # 没有前端预先给定的文本时，先调用 Omni 做语音转写。
                 question = await omni.transcribe_audio(wav)
             yield _sse(
                 {
@@ -184,6 +195,7 @@ async def chat_audio_stream(
                     "text": question,
                 }
             )
+            # 转写完成后再检索，保证引用与最终问题一致。
             citations, retrieval_source = await retrieve(question)
             yield _sse(
                 {
@@ -212,6 +224,7 @@ async def chat_audio_stream(
                     )
                 if delta.audio_pcm:
                     if first_audio_ms is None:
+                        # 首个音频块耗时用于 5 秒语音链路验收。
                         first_audio_ms = round((time.perf_counter() - started) * 1000)
                     yield _sse(
                         {
@@ -294,6 +307,7 @@ async def chat_audio_stream(
 
 @router.post("/transcribe", response_model=TranscriptionResponse)
 async def transcribe(audio: UploadFile = File(...)) -> TranscriptionResponse:
+    """仅执行语音转写，供传统 ASR 回退链路使用。"""
     wav = await audio.read()
     try:
         text = await omni.transcribe_audio(wav)

@@ -1,0 +1,68 @@
+[
+  {
+    "source_block": 1,
+    "file": "图1_用例图.png",
+    "width": 959,
+    "height": 2399
+  },
+  {
+    "source_block": 2,
+    "file": "图2_类图.png",
+    "width": 2215,
+    "height": 2720
+  },
+  {
+    "source_block": 3,
+    "file": "图3_对象图.png",
+    "width": 1215,
+    "height": 1215
+  },
+  {
+    "source_block": 4,
+    "file": "图4_顺序图.png",
+    "width": 2125,
+    "height": 1536
+  },
+  {
+    "source_block": 5,
+    "file": "图5_通信图.png",
+    "width": 1421,
+    "height": 1094
+  },
+  {
+    "source_block": 6,
+    "file": "图6_状态图.png",
+    "width": 1228,
+    "height": 1259
+  },
+  {
+    "source_block": 7,
+    "file": "图7-1_活动图_语音输入与检索.png",
+    "width": 569,
+    "height": 1116
+  },
+  {
+    "source_block": 8,
+    "file": "图7-2_活动图_播报与打断.png",
+    "width": 669,
+    "height": 997
+  },
+  {
+    "source_block": 9,
+    "file": "图7-3_活动图_知识上传与同步.png",
+    "width": 1261,
+    "height": 1690
+  },
+  {
+    "source_block": 10,
+    "file": "图8_组件图.png",
+    "width": 2082,
+    "height": 1358
+  },
+  {
+    "source_block": 11,
+    "file": "图9_部署图.png",
+    "width": 1775,
+    "height": 1665
+  }
+]

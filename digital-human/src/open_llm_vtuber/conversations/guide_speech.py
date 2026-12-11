@@ -1,3 +1,10 @@
+"""数字人语音低延迟桥接。
+
+该模块把浏览器麦克风的 PCM 音频封装成 WAV，提交给景区网关的
+/api/chat/audio/stream；随后解析 SSE 中的转写、文本增量和音频分片，
+按小批次转成可播放 WAV 推送给前端，从而降低首音频等待时间。
+"""
+
 from __future__ import annotations
 
 import asyncio
@@ -31,6 +38,8 @@ def _env_bool(name: str, default: bool) -> bool:
 
 @dataclass(frozen=True)
 class GuideSpeechSettings:
+    """语音桥接开关、超时和音频批次大小配置。"""
+
     enabled: bool = True
     url: str = DEFAULT_STREAM_URL
     connect_timeout: float = 1.5
@@ -41,6 +50,7 @@ class GuideSpeechSettings:
 
     @classmethod
     def from_env(cls) -> "GuideSpeechSettings":
+        """从环境变量加载桥接配置，便于现场调整超时和批次大小。"""
         return cls(
             enabled=_env_bool("GUIDE_AUDIO_STREAM_ENABLED", True),
             url=(
@@ -61,11 +71,10 @@ class GuideSpeechSettings:
 
 @dataclass
 class GuideSpeechResult:
-    """Outcome of one attempt to speak through the guide gateway.
+    """一次网关语音桥接的结果。
 
-    ``handled`` means playable audio was sent to the browser. When it is
-    false, callers can still salvage the transcript or answer without paying
-    for another ASR or LLM request.
+    handled 表示已经向浏览器发送可播放音频；为 false 时，调用方仍可复用
+    transcript 或 answer，回退到传统 ASR + Agent + TTS 链路。
     """
 
     handled: bool
@@ -82,10 +91,12 @@ class GuideSpeechError(RuntimeError):
 
 
 def enable_guide_speech() -> bool:
+    """判断是否启用网关原生语音桥接。"""
     return GuideSpeechSettings.from_env().enabled
 
 
 def numpy_to_wav(audio: np.ndarray, sample_rate: int = 16000) -> bytes:
+    """把 [-1, 1] 浮点音频转换为 16-bit PCM WAV。"""
     samples = np.asarray(audio, dtype=np.float32).reshape(-1)
     samples = np.nan_to_num(samples, nan=0.0, posinf=1.0, neginf=-1.0)
     samples = np.clip(samples, -1.0, 1.0)
@@ -100,6 +111,7 @@ def pcm_to_wav(
     channels: int = 1,
     sample_width: int = 2,
 ) -> bytes:
+    """把裸 PCM 数据封装成 WAV，默认单声道 24 kHz 16-bit。"""
     if sample_width != 2:
         raise ValueError("only 16-bit PCM is supported")
     if len(pcm) % (sample_width * channels):
@@ -120,6 +132,7 @@ def _volume_levels(
     sample_width: int = 2,
     chunk_ms: int = 20,
 ) -> list[float]:
+    """按 20 ms 窗口计算归一化音量，供前端口型和波形动画使用。"""
     if sample_width != 2 or not pcm:
         return []
     usable = len(pcm) - (len(pcm) % 2)
@@ -139,6 +152,7 @@ def _volume_levels(
 
 
 def _wav_pcm(raw: bytes) -> tuple[bytes, int, int, int] | None:
+    """解析 WAV 头并返回 PCM 数据、采样率、声道数和位宽。"""
     if len(raw) < 12 or raw[:4] != b"RIFF" or raw[8:12] != b"WAVE":
         return None
     try:
@@ -155,6 +169,8 @@ def _wav_pcm(raw: bytes) -> tuple[bytes, int, int, int] | None:
 
 @dataclass
 class PcmChunkDecoder:
+    """把网关下发的音频块统一解码为 16-bit 单声道 PCM。"""
+
     sample_rate: int = 24000
     channels: int = 1
     sample_width: int = 2
@@ -167,6 +183,7 @@ class PcmChunkDecoder:
         format_hint: str | None = None,
         sample_rate_hint: int | None = None,
     ) -> bytes:
+        """解码 Base64 音频块，兼容完整 WAV 和裸 PCM 两种传输形式。"""
         try:
             raw = base64.b64decode(payload, validate=False)
         except (ValueError, TypeError) as exc:
@@ -215,6 +232,11 @@ class PcmChunkDecoder:
 
 @dataclass
 class WavBatchBuilder:
+    """把连续 PCM 切成适合浏览器尽快播放的 WAV 批次。
+
+    首批默认 300 ms，后续 500 ms；首批更小是为了尽快触发播放。
+    """
+
     sample_rate: int = 24000
     first_batch_ms: int = 300
     batch_ms: int = 500
@@ -227,6 +249,7 @@ class WavBatchBuilder:
         return max(2, target - (target % 2))
 
     def push(self, pcm: bytes) -> list[bytes]:
+        """追加 PCM，并在达到目标批次大小时切出可播放数据。"""
         if not pcm:
             return []
         self._pending.extend(pcm)
@@ -236,6 +259,7 @@ class WavBatchBuilder:
         return batches
 
     def flush(self) -> bytes | None:
+        """在流结束时输出剩余的不足一个完整批次的数据。"""
         size = len(self._pending) - (len(self._pending) % 2)
         if size <= 0:
             self._pending.clear()
@@ -250,6 +274,7 @@ class WavBatchBuilder:
 
 
 async def _iter_sse_events(response: httpx.Response) -> AsyncIterator[dict[str, Any]]:
+    """解析网关返回的 SSE 数据，只产出合法 JSON 事件。"""
     data_lines: list[str] = []
     async for line in response.aiter_lines():
         if line == "":
@@ -289,6 +314,7 @@ async def _send_audio_batch(
     display_text: DisplayText | None,
     actions: Actions | None,
 ) -> None:
+    """把一小段 PCM 封装为 WAV 并通过 WebSocket 发给数字人前端。"""
     if not pcm:
         return
     payload = {
@@ -314,14 +340,21 @@ async def stream_guide_audio(
     metadata: dict[str, Any] | None = None,
     settings: GuideSpeechSettings | None = None,
 ) -> GuideSpeechResult:
+    """执行一次端到端语音桥接并返回可复用结果。
+
+    流程：麦克风数组 -> WAV 上传 -> 解析 SSE -> 文本字幕 -> 音频批次
+    -> WebSocket 播放。任何阶段失败都由调用方决定是否回退传统链路。
+    """
     settings = settings or GuideSpeechSettings.from_env()
     if not settings.enabled:
         return GuideSpeechResult(handled=False, error="guide speech disabled")
     if user_input.size == 0:
         return GuideSpeechResult(handled=False, error="empty audio input")
 
+    # 首音频窗口从录音结束开始计时，用于 5 秒验收。
     started = time.perf_counter()
     first_audio_deadline = started + settings.first_audio_timeout
+    # 麦克风数据统一转为 16 kHz WAV，符合网关转写接口约定。
     wav = numpy_to_wav(user_input)
     decoder = PcmChunkDecoder()
     builder = WavBatchBuilder(
@@ -336,6 +369,7 @@ async def stream_guide_audio(
     turn_id = f"avatar-{uuid.uuid4().hex[:12]}"
 
     async def emit_batch(pcm: bytes) -> None:
+        """发送一个音频批次；首批同时附带字幕和 Live2D 动作。"""
         nonlocal first_audio_ms, audio_sent
         first = not audio_sent
         display_text = None
@@ -407,6 +441,7 @@ async def stream_guide_audio(
 
                     event_type = event.get("type")
                     if event_type == "transcript":
+                        # 转写结果先回传前端，让游客立即看到识别出的问题。
                         transcript = str(event.get("text") or "").strip()
                         if transcript:
                             await websocket_send(
@@ -420,6 +455,7 @@ async def stream_guide_audio(
                             )
                             transcription_sent = True
                     elif event_type == "text.delta":
+                        # 文本增量用于实时字幕，不等待整段回答生成完成。
                         text = str(event.get("text") or "")
                         if text:
                             answer += text
@@ -430,6 +466,7 @@ async def stream_guide_audio(
                                 )
                             )
                     elif event_type == "audio.chunk":
+                        # 音频分片按 300/500 ms 重新打包，尽快开始播放。
                         audio_payload = str(event.get("audio") or "")
                         if not audio_payload:
                             continue
@@ -453,6 +490,7 @@ async def stream_guide_audio(
                             transcription_sent=transcription_sent,
                         )
 
+                # 输出最后不足一个批次的尾音。
                 remaining = builder.flush()
                 if remaining:
                     await emit_batch(remaining)
@@ -480,6 +518,7 @@ async def stream_guide_audio(
     except asyncio.CancelledError:
         raise
     except Exception as exc:
+        # 已经播放过音频时只通知前端中断；否则返回未处理，交给上层回退。
         message = f"{type(exc).__name__}: {exc}"
         logger.warning(f"Guide audio stream failed: {message}")
         if audio_sent:

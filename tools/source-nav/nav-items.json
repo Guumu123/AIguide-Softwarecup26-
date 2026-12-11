@@ -32,11 +32,11 @@
     "openEvidence": "打开 P0 验收报告",
     "tipTitle": "现场讲解顺序",
     "tips": [
-      "1. store.py:249  当前 SQLite 建表",
-      "2. store.py:254  七个主键",
-      "3. store.py:324  唯一物理外键",
-      "4. store.py:276  两条逻辑关联",
-      "5. store.py:483  唯一键与幂等",
+      "1. store.py:263  当前 SQLite 建表",
+      "2. store.py:269  七个主键",
+      "3. store.py:341  唯一物理外键",
+      "4. store.py:291  两条逻辑关联",
+      "5. store.py:503  唯一键与幂等",
       "6. 运行脚本后切到 001_init.sql:3"
     ],
     "safeNote": "脚本成功后自动删除临时副本。",
@@ -59,12 +59,12 @@
         {
           "label": "启动知识代理",
           "path": "start-demo.ps1",
-          "line": 176
+          "line": 181
         },
         {
           "label": "FastAPI 应用组装",
           "path": "scenic-guide/backend/app/main.py",
-          "line": 8
+          "line": 14
         }
       ]
     },
@@ -76,17 +76,17 @@
         {
           "label": "OpenAI 兼容入口",
           "path": "scenic-guide/backend/app/api/openai_compat.py",
-          "line": 159
+          "line": 174
         },
         {
           "label": "Dify 优先 / 本地回退",
           "path": "scenic-guide/backend/app/services/retrieval.py",
-          "line": 13
+          "line": 24
         },
         {
           "label": "Dify Dataset 检索",
           "path": "scenic-guide/backend/app/services/dify.py",
-          "line": 31
+          "line": 39
         }
       ]
     },
@@ -103,12 +103,12 @@
         {
           "label": "原生音频流桥接",
           "path": "digital-human/src/open_llm_vtuber/conversations/guide_speech.py",
-          "line": 308
+          "line": 334
         },
         {
           "label": "音频流接口",
           "path": "scenic-guide/backend/app/api/chat.py",
-          "line": 150
+          "line": 158
         }
       ]
     },
@@ -120,27 +120,27 @@
         {
           "label": "SQLite 建表入口",
           "path": "scenic-guide/backend/app/services/store.py",
-          "line": 249
+          "line": 263
         },
         {
           "label": "七个主键定义",
           "path": "scenic-guide/backend/app/services/store.py",
-          "line": 254
+          "line": 269
         },
         {
           "label": "唯一物理外键",
           "path": "scenic-guide/backend/app/services/store.py",
-          "line": 324
+          "line": 341
         },
         {
           "label": "轮次逻辑关联",
           "path": "scenic-guide/backend/app/services/store.py",
-          "line": 276
+          "line": 291
         },
         {
           "label": "ON CONFLICT 幂等",
           "path": "scenic-guide/backend/app/services/store.py",
-          "line": 483
+          "line": 503
         },
         {
           "label": "目标 PostgreSQL",

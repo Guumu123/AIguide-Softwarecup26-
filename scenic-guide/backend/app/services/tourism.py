@@ -1,3 +1,10 @@
+"""游客运营分析的只读查询服务。
+
+该服务连接独立的 tourism-analysis.db，只读取最新 ready 批次，并基于事实表、
+景点维表和 ADS 汇总层生成 KPI、趋势、客群、消费和质量报告。所有响应都带
+is_sample=true 与样本量，避免历史样例数据被误认为实时经营数据。
+"""
+
 from __future__ import annotations
 
 import json
@@ -29,6 +36,8 @@ INTEREST_TYPES = {
 
 @dataclass(frozen=True)
 class TourismFilters:
+    """游客分析页面的统一筛选条件。"""
+
     date_from: str | None = None
     date_to: str | None = None
     attraction_id: str | None = None
@@ -38,6 +47,7 @@ class TourismFilters:
     group_size: int | None = None
 
     def validate(self) -> None:
+        """校验日期格式、日期区间和同行人数范围。"""
         for label, value in (
             ("date_from", self.date_from),
             ("date_to", self.date_to),
@@ -80,10 +90,13 @@ def json_value(value: str | None, fallback: Any) -> Any:
 
 
 class TourismStore:
+    """面向游客分析库的 SQLite 只读仓储。"""
+
     def __init__(self, path: str | Path) -> None:
         self.path = Path(path)
 
     def _connect(self) -> sqlite3.Connection:
+        """以 query_only 模式打开分析库，从连接层阻止误写。"""
         connection = sqlite3.connect(self.path, timeout=30)
         connection.row_factory = sqlite3.Row
         connection.execute("PRAGMA query_only=ON")
@@ -97,6 +110,7 @@ class TourismStore:
         return row is not None
 
     def _active_batch(self, connection: sqlite3.Connection) -> sqlite3.Row | None:
+        """选择最近激活且状态为 ready 的导入批次。"""
         if not self._table_exists(connection, "tourism_import_batch"):
             return None
         return connection.execute(
@@ -183,6 +197,7 @@ class TourismStore:
         batch_id: str,
         filters: TourismFilters,
     ) -> tuple[str, list[Any]]:
+        """生成带参数占位符的筛选 SQL 片段，避免拼接用户输入。"""
         clauses = ["v.batch_id = ?"]
         parameters: list[Any] = [batch_id]
         if filters.date_from:
@@ -217,6 +232,7 @@ class TourismStore:
         tourist_count: int,
         warning: str | None = None,
     ) -> dict[str, Any]:
+        """为所有分析响应补充来源、样例标识、时间范围和样本量警告。"""
         date_from, date_to = self._period(connection, batch["batch_id"])
         effective_warning = warning
         if effective_warning is None and record_count == 0:
@@ -239,6 +255,7 @@ class TourismStore:
         }
 
     def meta(self) -> dict[str, Any]:
+        """返回页面筛选项和可用日期范围。"""
         if not self.path.exists():
             return self._empty("尚未导入游客行为数据。")
         with self._connect() as connection:
@@ -399,6 +416,7 @@ class TourismStore:
             return envelope
 
     def overview(self, filters: TourismFilters) -> dict[str, Any]:
+        """计算当前筛选范围的游客数、记录数、满意度和消费 KPI。"""
         filters.validate()
         if not self.path.exists():
             return self._empty("尚未导入游客行为数据。")
@@ -461,6 +479,7 @@ class TourismStore:
         filters: TourismFilters,
         granularity: str = "month",
     ) -> dict[str, Any]:
+        """按日/月聚合客流、游客数、满意度和消费趋势。"""
         filters.validate()
         if granularity not in {"day", "month"}:
             raise ValueError("granularity 只能是 day 或 month")
@@ -558,6 +577,7 @@ class TourismStore:
         limit: int = 50,
         offset: int = 0,
     ) -> dict[str, Any]:
+        """返回分页后的景点指标，并补充样本占比和样本充足性。"""
         filters.validate()
         sort_columns = {
             "record_count": "record_count",
@@ -783,6 +803,7 @@ class TourismStore:
             }
 
     def profiles(self, filters: TourismFilters) -> dict[str, Any]:
+        """按年龄、性别和同行人数聚合客群画像。"""
         filters.validate()
         if not self.path.exists():
             return {
@@ -909,6 +930,7 @@ class TourismStore:
         filters: TourismFilters,
         group_by: str = "overall",
     ) -> dict[str, Any]:
+        """按整体、景点类型或年龄段聚合五类消费结构。"""
         filters.validate()
         if group_by not in {"overall", "attraction_type", "age_band"}:
             raise ValueError("group_by 只能是 overall、attraction_type 或 age_band")
@@ -1059,6 +1081,7 @@ class TourismStore:
             }
 
     def quality(self) -> dict[str, Any]:
+        """返回数据质量检查、批次计数和景点类型冲突。"""
         if not self.path.exists():
             return self._empty_quality("尚未导入游客行为数据。")
         with self._connect() as connection:
@@ -1177,6 +1200,7 @@ class TourismStore:
         limit: int = 8,
         min_sample: int = 30,
     ) -> dict[str, Any]:
+        """从高样本景点中筛选符合兴趣、时长和同行类型的候选。"""
         if not 1 <= limit <= 50:
             raise ValueError("limit 必须在 1-50 之间")
         if min_sample < 1:

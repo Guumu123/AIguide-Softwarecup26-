@@ -14,6 +14,7 @@ using System.Windows.Forms;
 
 namespace ScenicGuideLauncher
 {
+    // 桌面控制台入口：保证单实例运行，并托管服务管理主窗体。
     internal static class Program
     {
         [STAThread]
@@ -65,6 +66,7 @@ namespace ScenicGuideLauncher
         }
     }
 
+    // 服务管理主窗体：统一管理知识网关、数字人、管理后台和 Dify。
     internal sealed class MainForm : Form
     {
         private readonly string _root;
@@ -387,6 +389,7 @@ namespace ScenicGuideLauncher
 
         private async Task StartDigitalHumanAsync(bool openPage)
         {
+            // 数字人依赖知识网关，因此先确保 8000 端口可用，再启动 12393。
             if (_busy)
                 return;
 
@@ -416,6 +419,7 @@ namespace ScenicGuideLauncher
 
         private async Task StartBackendOnlyAsync()
         {
+            // 单独启动知识网关，供只做接口验证或后台联调时使用。
             if (_busy)
                 return;
             SetBusy(true, "正在启动知识服务...");
@@ -432,6 +436,7 @@ namespace ScenicGuideLauncher
 
         private async Task StartAdminAsync(bool openPage)
         {
+            // 管理后台依赖知识接口，启动前先确保 8000 服务就绪。
             if (_busy)
                 return;
 
@@ -461,6 +466,7 @@ namespace ScenicGuideLauncher
 
         private async Task StartDifyOnlyAsync()
         {
+            // 单独启动 Dify；失败不会影响已经运行的三个业务服务。
             if (_busy)
                 return;
             SetBusy(true, "正在启动 Dify 知识库...");
@@ -477,6 +483,7 @@ namespace ScenicGuideLauncher
 
         private async Task StopDifyAsync()
         {
+            // 停止 Dify 容器，但不由控制台删除数据卷。
             if (_busy)
                 return;
 
@@ -495,6 +502,7 @@ namespace ScenicGuideLauncher
 
         private async Task StartAllAsync(bool openPages)
         {
+            // 按依赖顺序启动：知识网关 -> 数字人 -> 管理后台 -> Dify。
             if (_busy)
                 return;
 
@@ -541,6 +549,7 @@ namespace ScenicGuideLauncher
 
         private async Task StopAllAsync()
         {
+            // 与启动顺序相反停止服务，并尽量保证每个组件都执行停止动作。
             if (_busy)
                 return;
 
@@ -581,6 +590,7 @@ namespace ScenicGuideLauncher
 
         private bool EnsureBackend(out string error)
         {
+            // 端口已监听时直接复用；否则用 uvicorn 启动 FastAPI 网关。
             if (PortHelper.IsListening(8000))
             {
                 error = string.Empty;
@@ -608,6 +618,7 @@ namespace ScenicGuideLauncher
 
         private bool EnsureAvatar(out string error)
         {
+            // 启动 Open-LLM-VTuber 数字人服务，并等待 12393 就绪。
             if (PortHelper.IsListening(12393))
             {
                 error = string.Empty;
@@ -632,6 +643,7 @@ namespace ScenicGuideLauncher
 
         private bool EnsureAdmin(out string error)
         {
+            // 使用本地安装的 Vite 启动 Vue 管理后台。
             if (PortHelper.IsListening(5174))
             {
                 error = string.Empty;
@@ -660,6 +672,7 @@ namespace ScenicGuideLauncher
 
         private bool EnsureDify(out string error)
         {
+            // 检查 Web 和 Docker Engine；必要时启动 Docker Desktop 和 Compose。
             error = string.Empty;
             if (IsDifyWebReady())
             {

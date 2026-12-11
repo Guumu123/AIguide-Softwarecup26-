@@ -1,4 +1,5 @@
 <script setup lang="ts">
+// 游客运营分析页：筛选历史样例数据，并展示 KPI、趋势、景点、消费和客群。
 import type { EChartsOption } from "echarts";
 import { computed, onMounted, reactive, ref, watch } from "vue";
 import {
@@ -37,6 +38,7 @@ const error = ref("");
 let requestId = 0;
 let timer: number | undefined;
 
+// 页面筛选条件；变化后会防抖触发一组并行查询。
 const filters = reactive<{
   dateRange: [string, string] | null;
   attractionId: string | null;
@@ -84,6 +86,7 @@ function buildQuery(): TourismFilterQuery {
 }
 
 async function loadAll() {
+  // 并行加载 5 个分析接口，并用 requestId 丢弃过期响应。
   const current = ++requestId;
   loading.value = true;
   error.value = "";
@@ -112,6 +115,7 @@ async function loadAll() {
 }
 
 async function loadMeta() {
+  // 筛选项和质量报告只在页面初始化时加载。
   try {
     const [nextMeta, nextQuality] = await Promise.all([
       getTourismMeta(),
@@ -125,11 +129,13 @@ async function loadMeta() {
 }
 
 function scheduleLoad() {
+  // 筛选连续变化时延迟 300 ms，避免每输入一次就发起请求。
   window.clearTimeout(timer);
   timer = window.setTimeout(loadAll, 300);
 }
 
 function resetFilters() {
+  // 清空所有筛选条件，回到默认全年全量视图。
   filters.dateRange = null;
   filters.attractionId = null;
   filters.attractionType = null;

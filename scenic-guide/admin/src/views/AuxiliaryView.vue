@@ -1,4 +1,5 @@
 <script setup lang="ts">
+// 辅助分析页：复用同一组件展示对话管理、感受度摘要或路线效果。
 import type { EChartsOption } from "echarts";
 import { ElMessage } from "element-plus";
 import { computed, onMounted, ref, watch } from "vue";
@@ -43,16 +44,20 @@ const routeOption = computed<EChartsOption>(() => ({
 }));
 
 async function load() {
+  // 根据 mode 加载不同数据源，避免为三个辅助页面重复创建组件。
   loading.value = true;
   try {
     if (props.mode === "conversation") {
+      // 对话管理：最近轮次、引用、打断和延迟。
       const response = await getConversations();
       conversations.value = response.items;
       source.value = response.source;
     } else if (props.mode === "insight") {
+      // 游客洞察摘要：与感受度页共用同一聚合接口。
       sentiment.value = await getSentiment();
       source.value = sentiment.value.source;
     } else {
+      // 路线效果：生成、采纳、完成、评分和兴趣分布。
       routes.value = await getRouteAnalytics();
       source.value = routes.value.source;
     }

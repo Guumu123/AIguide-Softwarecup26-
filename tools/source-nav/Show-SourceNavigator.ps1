@@ -1,10 +1,11 @@
-[CmdletBinding()]
+﻿[CmdletBinding()]
 param(
     [switch]$SelfTest,
     [switch]$BuildOnly,
     [string]$PreviewPath
 )
 
+# 源码展示导航：从 nav-items.json 读取源码位置，点击后用 VS Code 跳转。
 $ErrorActionPreference = "Stop"
 
 $script:ToolRoot = $PSScriptRoot
@@ -36,6 +37,7 @@ function Write-NavLog {
 }
 
 function Get-AllNavigationItems {
+    # 把所有分区条目展开为统一对象，并解析相对路径和行号。
     $result = @()
     foreach ($section in $script:Config.sections) {
         foreach ($item in $section.items) {
@@ -52,6 +54,7 @@ function Get-AllNavigationItems {
 }
 
 function Get-PathProblems {
+    # 自检源码文件是否存在、行号是否落在文件范围内。
     $problems = @()
 
     foreach ($item in Get-AllNavigationItems) {
@@ -141,6 +144,7 @@ function Show-ActionError {
 }
 
 function Open-SourceAtLine {
+    # 调用 VS Code 的 --goto 参数打开指定文件和行号。
     param(
         [string]$Path,
         [int]$Line
@@ -170,6 +174,7 @@ function Open-SourceAtLine {
 }
 
 function Start-DemoRun {
+    # 新开 PowerShell 窗口运行数据库只读临时副本演示。
     param([switch]$Fast)
 
     if (-not (Test-Path -LiteralPath $script:DemoScript -PathType Leaf)) {
@@ -217,6 +222,7 @@ function Open-DatabasePreload {
 }
 
 function Check-AllPathsInteractive {
+    # 检查所有导航项并弹窗反馈问题列表。
     $problems = @(Get-PathProblems)
     if ($problems.Count -eq 0) {
         Set-Status $script:Ui.allPathsOk ([System.Drawing.Color]::FromArgb(31, 111, 92))

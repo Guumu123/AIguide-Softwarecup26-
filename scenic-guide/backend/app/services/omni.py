@@ -1,3 +1,9 @@
+"""Qwen3-Omni 的 DashScope OpenAI 兼容适配器。
+
+负责文本流、原生文本+音频流和 WAV 音频转写，并把供应商事件统一转换为
+项目内部的 OmniDelta，避免上层直接依赖 DashScope 的响应结构。
+"""
+
 from __future__ import annotations
 
 import base64
@@ -40,6 +46,7 @@ class OmniAdapter:
         self.audio_format = settings.omni_audio_format
 
     async def probe(self) -> bool:
+        """仅检查是否配置了 Key；不发起真实网络请求。"""
         return bool(self.api_key)
 
     def _headers(self) -> dict[str, str]:
@@ -51,6 +58,7 @@ class OmniAdapter:
         }
 
     async def _stream(self, payload: dict) -> AsyncIterator[dict]:
+        """读取 DashScope 的 SSE 数据行并逐个解析为 JSON 事件。"""
         timeout = httpx.Timeout(90.0, connect=10.0)
         async with httpx.AsyncClient(timeout=timeout) as client:
             async with client.stream(
@@ -78,10 +86,12 @@ class OmniAdapter:
 
     @staticmethod
     def _context_text(context: list[str] | None) -> str:
+        """把检索到的多个片段拼成模型上下文。"""
         return "\n\n".join(context or [])
 
     @staticmethod
     def _system_prompt(context_text: str) -> str:
+        """构造景区向导系统提示，约束模型只依据资料回答并保留精确数字。"""
         base = (
             "你是景区 AI 向导。回答要自然、简洁，适合直接语音播报。"
             "只依据给定资料回答事实问题；资料不足时明确说明不知道，并建议人工服务。"
@@ -103,6 +113,7 @@ class OmniAdapter:
         *,
         with_audio: bool,
     ) -> AsyncIterator[OmniDelta]:
+        """流式调用 Chat Completions，并按需请求文本和音频两种模态。"""
         payload: dict = {
             "model": self.model,
             "stream": True,
@@ -137,6 +148,7 @@ class OmniAdapter:
         prompt: str,
         context: list[str] | None = None,
     ) -> AsyncIterator[str]:
+        """只请求文本增量，供普通文字问答使用。"""
         context_text = self._context_text(context)
         async for delta in self._stream_chat(
             [
@@ -153,6 +165,7 @@ class OmniAdapter:
         prompt: str,
         context: list[str] | None = None,
     ) -> AsyncIterator[OmniDelta]:
+        """同时请求文本和 24 kHz PCM 音频，供低延迟语音链路使用。"""
         context_text = self._context_text(context)
         async for delta in self._stream_chat(
             [
@@ -164,6 +177,7 @@ class OmniAdapter:
             yield delta
 
     async def transcribe_audio(self, wav: bytes) -> str:
+        """把 WAV 音频提交给 Omni，只返回规范化后的中文问题文本。"""
         if not wav:
             raise ValueError("audio payload is empty")
         if len(wav) > settings.max_audio_bytes:

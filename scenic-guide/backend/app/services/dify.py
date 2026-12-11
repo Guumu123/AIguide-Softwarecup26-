@@ -1,3 +1,9 @@
+"""Dify Dataset API 适配器。
+
+网关只调用 Dify 的文档与检索接口，不直接访问 Dify 内部数据库。
+该层负责把 Dify 返回结构转换成项目内部统一的 Citation 模型。
+"""
+
 from __future__ import annotations
 
 import json
@@ -23,12 +29,15 @@ def _raise_for_status(response: httpx.Response) -> None:
 
 
 class DifyAdapter:
+    """封装景区 Dataset 的检索、上传、删除和列表查询。"""
+
     def __init__(self) -> None:
         self.base_url = settings.dify_base_url
         self.api_key = settings.dify_api_key
         self.dataset_id = settings.dify_dataset_id
 
     async def retrieve(self, query: str, top_k: int = 4) -> list[Citation]:
+        """使用混合检索和显式 Rerank 模型召回景区资料。"""
         if not settings.dify_configured:
             return []
 
@@ -81,6 +90,7 @@ class DifyAdapter:
         content: bytes,
         mime_type: str,
     ) -> dict:
+        """把管理后台上传的文档提交给 Dify 解析和向量化。"""
         if not settings.dify_configured:
             raise DifyNotConfigured("Dify dataset is not configured")
 
@@ -108,6 +118,7 @@ class DifyAdapter:
             return response.json()
 
     async def delete_document(self, document_id: str) -> None:
+        """同时删除 Dify 中的文档及其向量片段。"""
         if not settings.dify_configured:
             raise DifyNotConfigured("Dify dataset is not configured")
         headers = {
@@ -122,6 +133,7 @@ class DifyAdapter:
             _raise_for_status(response)
 
     async def list_documents(self, limit: int = 100) -> list[dict]:
+        """读取 Dify 文档列表，供管理后台合并展示。"""
         if not settings.dify_configured:
             raise DifyNotConfigured("Dify dataset is not configured")
         headers = {"Authorization": f"Bearer {self.api_key}"}

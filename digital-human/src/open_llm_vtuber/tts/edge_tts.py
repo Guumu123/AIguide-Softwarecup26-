@@ -1,3 +1,9 @@
+"""Edge TTS 语音合成及 Windows 本地降级。
+
+在线时使用 Edge TTS 中文音色；网络或服务异常时调用 Windows System.Speech
+生成 WAV，避免语音播报直接失败。
+"""
+
 import sys
 import os
 import base64
@@ -22,6 +28,8 @@ TTS_SCRIPT = Path(__file__).resolve().parents[3] / "scripts" / "tts_windows.ps1"
 
 
 class TTSEngine(TTSInterface):
+    """Edge TTS 引擎，带 Windows 系统语音回退。"""
+
     def __init__(self, voice="en-US-AvaMultilingualNeural"):
         self.voice = voice
 
@@ -36,6 +44,7 @@ class TTSEngine(TTSInterface):
     def _generate_with_windows_voice(
         self, text: str, file_name_no_ext: str | None
     ) -> str | None:
+        """调用 PowerShell 使用 Windows 本地中文语音生成 WAV。"""
         file_name = self.generate_cache_file_name(file_name_no_ext, "wav")
         with self._fallback_lock:
             payload = base64.b64encode(text.encode("utf-16-le")).decode("ascii")
@@ -64,21 +73,11 @@ class TTSEngine(TTSInterface):
         return file_name
 
     def generate_audio(self, text, file_name_no_ext=None):
-        """
-        Generate speech audio file using TTS.
-        text: str
-            the text to speak
-        file_name_no_ext: str
-            name of the file without extension
-
-
-        Returns:
-        str: the path to the generated audio file
-
-        """
+        """生成语音文件：优先 Edge TTS，失败后回退 Windows 本地语音。"""
         file_name = self.generate_cache_file_name(file_name_no_ext, self.file_extension)
 
         try:
+            # 在线合成成功且文件非空时直接返回。
             communicate = edge_tts.Communicate(text, self.voice)
             communicate.save_sync(file_name)
             generated = Path(file_name)
@@ -87,6 +86,7 @@ class TTSEngine(TTSInterface):
                     generated.unlink(missing_ok=True)
                 raise RuntimeError("edge-tts returned an empty audio file")
         except Exception as e:
+            # 在线 TTS 失败不应中断整轮问答，改由本机语音兜底。
             logger.critical(f"\nError: edge-tts unable to generate audio: {e}")
             logger.warning("Falling back to the local Windows voice.")
             try:

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+// 管理后台入口：集中定义页面模块、侧边栏分组和当前激活页面。
 import { computed, ref } from "vue";
 import AuxiliaryView from "./views/AuxiliaryView.vue";
 import AvatarView from "./views/AvatarView.vue";
@@ -16,6 +17,7 @@ type Module = {
   group: "必选模块" | "辅助分析";
 };
 
+// 必选模块覆盖知识库、形象、感受度和数据大屏；辅助分析用于对话、游客和路线。
 const modules: Module[] = [
   {
     key: "overview",
@@ -75,6 +77,7 @@ const modules: Module[] = [
   }
 ];
 
+// 当前页面 key；模板根据它切换到对应 Vue 视图。
 const activeKey = ref("overview");
 const active = computed(
   () => modules.find((item) => item.key === activeKey.value) ?? modules[0]

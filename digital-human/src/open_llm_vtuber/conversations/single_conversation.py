@@ -1,3 +1,9 @@
+"""单用户对话轮次处理。
+
+本项目在这里插入景区语音桥接：语音输入优先走网关原生音频流；桥接失败时
+复用已得到的文本，或回退到上游的 ASR + Agent + TTS 链路。
+"""
+
 from typing import Union, List, Dict, Any, Optional
 import asyncio
 import json
@@ -34,19 +40,10 @@ async def process_single_conversation(
     session_emoji: str = np.random.choice(EMOJI_LIST),
     metadata: Optional[Dict[str, Any]] = None,
 ) -> str:
-    """Process a single-user conversation turn
+    """处理一次单用户对话轮次。
 
-    Args:
-        context: Service context containing all configurations and engines
-        websocket_send: WebSocket send function
-        client_uid: Client unique identifier
-        user_input: Text or audio input from user
-        images: Optional list of image data
-        session_emoji: Emoji identifier for the conversation
-        metadata: Optional metadata for special processing flags
-
-    Returns:
-        str: Complete response text
+    语音输入优先走景区网关的低延迟音频桥接；桥接不可用时再使用上游
+    ASR、Agent 和 TTS，保证数字人仍能完成一轮回答。
     """
     # Create TTSTaskManager for this conversation
     tts_manager = TTSTaskManager()
@@ -67,6 +64,7 @@ async def process_single_conversation(
             and not images
             and enable_guide_speech()
         ):
+            # 第一优先级：网关直接返回文本和原生音频，减少 ASR/TTS 往返。
             guide_result = await stream_guide_audio(
                 user_input=user_input,
                 websocket_send=websocket_send,
@@ -81,6 +79,7 @@ async def process_single_conversation(
                 )
 
             if guide_result.handled:
+                # 已经播放音频时，只需保存历史并结束本轮。
                 full_response = guide_result.answer
                 if (
                     context.history_uid
@@ -118,6 +117,7 @@ async def process_single_conversation(
             # The gateway may have completed text generation even if its
             # native audio failed. Reuse that text instead of rerunning LLM/ASR.
             if guide_result.answer.strip():
+                # 第二优先级：复用网关已生成的文本，交给原有 TTS 播放。
                 if (
                     context.history_uid
                     and guide_result.transcript
@@ -167,6 +167,7 @@ async def process_single_conversation(
                 return full_response
 
             if guide_result.transcript:
+                # 第三优先级：至少复用转写文本，继续走上游 Agent 链路。
                 input_text = guide_result.transcript
                 if not guide_result.transcription_sent:
                     await websocket_send(

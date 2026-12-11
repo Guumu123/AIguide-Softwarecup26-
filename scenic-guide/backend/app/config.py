@@ -1,3 +1,9 @@
+"""网关运行配置。
+
+集中读取 .env 中的 SQLite、Dify、Qwen3-Omni、音频限制和 CORS 配置，
+并通过 omni_configured/dify_configured 属性决定健康检查和降级分支。
+"""
+
 from __future__ import annotations
 
 import os
@@ -17,6 +23,8 @@ def _csv(value: str) -> tuple[str, ...]:
 
 @dataclass(frozen=True)
 class Settings:
+    """应用运行参数，默认值保证无外部服务时仍可本地演示。"""
+
     app_env: str = os.getenv("APP_ENV", "development")
     database_url: str = os.getenv(
         "DATABASE_URL", "postgresql+asyncpg://guide:guide@localhost:5432/guide"
@@ -58,14 +66,17 @@ class Settings:
 
     @property
     def omni_configured(self) -> bool:
+        """是否配置了 DashScope Key。"""
         return bool(self.dashscope_api_key)
 
     @property
     def dify_configured(self) -> bool:
+        """是否同时配置了 Dify Key 和 Dataset ID。"""
         return bool(self.dify_api_key and self.dify_dataset_id)
 
     @property
     def dify_rerank_configured(self) -> bool:
+        """是否配置了 Rerank 供应方和模型。"""
         return bool(self.dify_rerank_provider and self.dify_rerank_model)
 
 

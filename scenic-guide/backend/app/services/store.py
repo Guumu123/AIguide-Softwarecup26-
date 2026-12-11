@@ -1,3 +1,10 @@
+"""景区向导的本地 SQLite 持久化层。
+
+负责形象配置、会话轮次、路线推荐、知识文档/分块和 FAQ 的建表与读写，
+同时提供后台所需的 KPI、感受度、数据大屏和路线效果聚合查询。
+PostgreSQL DDL 只是目标生产结构，当前运行库仍以 SQLite 为准。
+"""
+
 from __future__ import annotations
 
 import json
@@ -81,6 +88,7 @@ def _loads(value: str | None, fallback: Any) -> Any:
 
 
 def infer_emotion(text: str | None) -> tuple[str, float]:
+    """用轻量关键词规则估算游客情绪，避免为演示链路额外引入情感模型。"""
     content = text or ""
     positive = sum(content.count(word) for word in POSITIVE_WORDS)
     negative = sum(content.count(word) for word in NEGATIVE_WORDS)
@@ -116,6 +124,7 @@ def _decode_text(data: bytes) -> str:
 
 
 def extract_document_text(filename: str, data: bytes) -> str:
+    """从上传文件中提取纯文本；支持 txt/md/csv/json/docx/xlsx。"""
     suffix = Path(filename).suffix.lower()
     if suffix in {".txt", ".md", ".csv", ".json"}:
         return _decode_text(data)[:MAX_EXTRACT_CHARS]
@@ -189,6 +198,7 @@ def _extract_xlsx_text(data: bytes) -> str:
 
 
 def _chunks(text: str, limit: int = 900) -> list[str]:
+    """按段落和最大字符数切分知识文本，供本地关键词检索使用。"""
     paragraphs = [item.strip() for item in re.split(r"\n+", text) if item.strip()]
     chunks: list[str] = []
     buffer = ""
@@ -211,6 +221,7 @@ def _chunks(text: str, limit: int = 900) -> list[str]:
 
 
 def _terms(query: str) -> list[str]:
+    """把中文查询切成二元组并保留英文/数字词，作为本地检索词项。"""
     compact = re.sub(r"\s+", "", query.lower())
     chinese = re.findall(r"[\u4e00-\u9fff]+", compact)
     terms: list[str] = []
@@ -224,6 +235,8 @@ def _terms(query: str) -> list[str]:
 
 
 class Store:
+    """线程安全的 SQLite 仓储，所有业务表都通过该对象访问。"""
+
     def __init__(self, path: str) -> None:
         self.path = path
         self._lock = threading.RLock()
@@ -231,6 +244,7 @@ class Store:
         self._init()
 
     def _connect(self) -> sqlite3.Connection:
+        """创建或复用连接，并启用外键和 WAL 以兼顾一致性与并发读。"""
         if self._conn is None:
             if self.path != ":memory:":
                 Path(self.path).parent.mkdir(parents=True, exist_ok=True)
@@ -247,6 +261,7 @@ class Store:
         return self._conn
 
     def _init(self) -> None:
+        """初始化当前运行库的七张业务表、索引和默认形象配置。"""
         with self._lock:
             connection = self._connect()
             connection.executescript(
@@ -469,6 +484,11 @@ class Store:
         error_code: str | None = None,
         scenic_area: str = "灵山胜境",
     ) -> None:
+        """写入或更新一轮对话，并自动补充情绪、会话时间和引用信息。
+
+        (session_id, turn_id) 唯一约束保证同一轮重复提交时只更新原记录，
+        不会在后台生成重复问答。
+        """
         emotion, score = infer_emotion(question)
         self.touch_session(session_id, scenic_area)
         with self._lock:
@@ -552,6 +572,7 @@ class Store:
         }
 
     def kpis(self) -> dict[str, Any]:
+        """计算数据总览/大屏所需的今日服务人次、轮次、满意度和首音频延迟。"""
         start = _now().astimezone().replace(hour=0, minute=0, second=0, microsecond=0)
         start_iso = start.astimezone(timezone.utc).isoformat(timespec="seconds")
         with self._lock:
@@ -649,6 +670,7 @@ class Store:
         ]
 
     def sentiment(self) -> dict[str, Any]:
+        """聚合游客感受度：情感比例、七日趋势、关注点和代表性原话。"""
         with self._lock:
             connection = self._connect()
             counts = {
@@ -793,6 +815,7 @@ class Store:
         return suggestions
 
     def dashboard_health(self) -> dict[str, Any]:
+        """计算打断率、知识命中率和平均首音频延迟。"""
         with self._lock:
             row = self._connect().execute(
                 """
@@ -821,6 +844,7 @@ class Store:
         total_minutes: int,
         route: list[dict[str, Any]],
     ) -> int:
+        """保存一次路线推荐结果并返回数据库主键。"""
         with self._lock:
             connection = self._connect()
             cursor = connection.execute(
@@ -844,6 +868,7 @@ class Store:
             return int(cursor.lastrowid)
 
     def route_analytics(self) -> dict[str, Any]:
+        """统计路线生成、采纳、完成、评分和兴趣分布。"""
         with self._lock:
             rows = self._connect().execute(
                 "SELECT * FROM route_recommendation ORDER BY created_at DESC"
@@ -892,6 +917,7 @@ class Store:
         mime_type: str,
         content: bytes,
     ) -> dict[str, Any]:
+        """保存上传文件，提取文本并写入本地知识分块。"""
         document_id = uuid.uuid4().hex
         suffix = Path(filename).suffix.lower()
         storage_path = settings.local_knowledge_dir / f"{document_id}{suffix}"
@@ -1035,6 +1061,11 @@ class Store:
         query: str,
         top_k: int = 4,
     ) -> list[dict[str, Any]]:
+        """在本地知识分块和 FAQ 中执行关键词检索并返回 Top-K。
+
+        Dify 不可用时由该函数承担语义检索的降级职责；FAQ 命中后会累加
+        hit_count，供后台判断高频问题。
+        """
         terms = _terms(query)
         if not terms:
             return []
@@ -1168,6 +1199,7 @@ class Store:
         priority: int,
         enabled: bool,
     ) -> dict[str, Any]:
+        """新增或更新 FAQ；同一景区下相同问题通过唯一键去重。"""
         timestamp = _iso()
         with self._lock:
             connection = self._connect()

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+// 游客感受度页：展示正负中性比例、七日趋势、关注点和服务建议。
 import type { EChartsOption } from "echarts";
 import { ElMessage } from "element-plus";
 import { computed, onMounted, ref } from "vue";
@@ -10,6 +11,7 @@ const data = ref<SentimentData>();
 const loading = ref(true);
 
 const trendOption = computed<EChartsOption>(() => ({
+  // 七日情感趋势：正向、中性、负向按天堆叠展示。
   tooltip: { trigger: "axis", valueFormatter: (value) => `${Math.round(Number(value) * 100)}%` },
   legend: { top: 0 },
   grid: { left: 44, right: 20, top: 44, bottom: 28 },
@@ -56,6 +58,7 @@ const trendOption = computed<EChartsOption>(() => ({
 }));
 
 const topicOption = computed<EChartsOption>(() => ({
+  // 游客关注点排行：按问题主题聚合轮次数。
   tooltip: { trigger: "axis" },
   grid: { left: 110, right: 30, top: 20, bottom: 24 },
   xAxis: {
@@ -80,6 +83,7 @@ const topicOption = computed<EChartsOption>(() => ({
 }));
 
 onMounted(async () => {
+  // 页面加载时请求感受度聚合数据。
   try {
     data.value = await getSentiment();
   } catch (error) {

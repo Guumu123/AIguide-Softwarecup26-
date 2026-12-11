@@ -1,4 +1,5 @@
 <script setup lang="ts">
+// 数字人形象页：编辑皮套、音色、语速和讲解风格，并持久化到 SQLite。
 import { ElMessage } from "element-plus";
 import { onMounted, reactive, ref } from "vue";
 import { getAvatar, saveAvatar } from "../api";
@@ -38,6 +39,7 @@ function chooseSkin(skinId: string) {
 }
 
 async function save() {
+  // 保存形象记录；不会自动改写数字人实际运行的 conf.yaml。
   saving.value = true;
   try {
     const response = await saveAvatar(profile);
@@ -51,6 +53,7 @@ async function save() {
 }
 
 onMounted(async () => {
+  // 首次进入页面时读取当前形象配置。
   try {
     const response = await getAvatar();
     source.value = response.source;

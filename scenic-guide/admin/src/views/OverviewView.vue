@@ -1,4 +1,5 @@
 <script setup lang="ts">
+// 数据总览页：展示关键指标、服务趋势、热门问题和最近对话。
 import type { EChartsOption } from "echarts";
 import { computed, onMounted, ref } from "vue";
 import { getOverview } from "../api";
@@ -11,6 +12,7 @@ const loading = ref(true);
 const error = ref("");
 
 const trendOption = computed<EChartsOption>(() => ({
+  // 服务人次、问答轮次和满意度共用一张双轴趋势图。
   tooltip: { trigger: "axis" },
   legend: { top: 0, right: 8 },
   grid: { left: 44, right: 24, top: 48, bottom: 26 },
@@ -67,6 +69,7 @@ const trendOption = computed<EChartsOption>(() => ({
 }));
 
 onMounted(async () => {
+  // 首次加载总览数据，失败时在页面上显示错误信息。
   try {
     data.value = await getOverview();
   } catch (reason) {

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+// 知识库管理页：加载文档/FAQ、执行检索测试、上传和删除知识资料。
 import { ElMessage, ElMessageBox } from "element-plus";
 import { onMounted, ref } from "vue";
 import {
@@ -33,6 +34,7 @@ const faqForm = ref({
 });
 
 async function load() {
+  // 刷新知识库总览，包含 Dify 绑定状态、文档列表和 FAQ。
   loading.value = true;
   try {
     data.value = await getKnowledge();
@@ -44,6 +46,7 @@ async function load() {
 }
 
 async function runRetrieve() {
+  // 执行 Top-K 检索测试，并展示本次实际使用的检索来源。
   if (!query.value.trim()) return;
   retrieving.value = true;
   try {
@@ -69,6 +72,7 @@ function chooseFile() {
 }
 
 async function onFileSelected(event: Event) {
+  // 选择文件后立即上传；后端会先保存本地索引，再尝试提交 Dify。
   const input = event.target as HTMLInputElement;
   const file = input.files?.[0];
   input.value = "";
@@ -87,6 +91,7 @@ async function onFileSelected(event: Event) {
 }
 
 async function removeDocument(documentId: string, filename: string) {
+  // 删除前二次确认；样例文档不允许删除。
   if (data.value?.source === "sample") {
     ElMessage.warning("样例文档不可删除；配置 Dify 后将操作真实文档。");
     return;
@@ -113,6 +118,7 @@ function reindexDocument() {
 }
 
 function openFaq(row?: KnowledgeData["faqs"][number]) {
+  // 打开新增/编辑 FAQ 弹窗；只有数字 ID 的本地 FAQ 可编辑。
   editingFaqId.value =
     row && /^\d+$/.test(row.id) ? row.id : undefined;
   faqForm.value = {
@@ -126,6 +132,7 @@ function openFaq(row?: KnowledgeData["faqs"][number]) {
 }
 
 async function commitFaq() {
+  // 校验必填项后保存 FAQ，并刷新列表。
   if (!faqForm.value.question.trim() || !faqForm.value.answer.trim()) {
     ElMessage.warning("请填写问题和标准答案");
     return;

@@ -1,3 +1,9 @@
+"""Qwen3-Omni 语音识别适配器。
+
+优先把麦克风音频上传到本地知识网关的 /api/transcribe；在线识别不可用时，
+回退到 Windows System.Speech 中文识别，保证离线课堂演示仍可继续。
+"""
+
 from __future__ import annotations
 
 import asyncio
@@ -16,7 +22,7 @@ from .asr_interface import ASRInterface
 
 
 class VoiceRecognition(ASRInterface):
-    """Transcribe microphone audio through the local Qwen3-Omni gateway."""
+    """通过本地 Qwen3-Omni 网关转写麦克风音频。"""
 
     def __init__(
         self,
@@ -27,6 +33,7 @@ class VoiceRecognition(ASRInterface):
         self.timeout_seconds = timeout_seconds
 
     def _wav_bytes(self, audio: np.ndarray) -> bytes:
+        """把 ASR 接口收到的浮点音频编码成 16 kHz 单声道 WAV。"""
         audio = np.clip(audio, -1, 1)
         pcm = (audio * 32767).astype(np.int16)
         buffer = io.BytesIO()
@@ -38,6 +45,7 @@ class VoiceRecognition(ASRInterface):
         return buffer.getvalue()
 
     async def _omni_transcribe(self, wav_bytes: bytes) -> str:
+        """异步提交 WAV 到网关并返回转写文本。"""
         timeout = httpx.Timeout(self.timeout_seconds, connect=10.0)
         async with httpx.AsyncClient(timeout=timeout) as client:
             response = await client.post(
@@ -52,6 +60,7 @@ class VoiceRecognition(ASRInterface):
         return (response.json().get("text") or "").strip()
 
     def _windows_transcribe(self, wav_bytes: bytes) -> str:
+        """调用 Windows PowerShell 脚本执行离线中文识别。"""
         script = Path(__file__).resolve().parents[3] / "scripts" / "asr_windows.ps1"
         if not script.exists():
             raise RuntimeError(f"Windows ASR helper not found: {script}")
@@ -95,6 +104,7 @@ class VoiceRecognition(ASRInterface):
             return output_path.read_text(encoding="utf-8-sig").strip()
 
     async def async_transcribe_np(self, audio: np.ndarray) -> str:
+        """异步转写入口：Omni 优先，失败后切换 Windows 离线识别。"""
         if audio.size == 0:
             return ""
         wav_bytes = self._wav_bytes(audio)
@@ -113,6 +123,7 @@ class VoiceRecognition(ASRInterface):
             return text
 
     def transcribe_np(self, audio: np.ndarray) -> str:
+        """同步转写入口，兼容上游同步 ASR 调用方式。"""
         if audio.size == 0:
             return ""
         wav_bytes = self._wav_bytes(audio)
@@ -129,6 +140,7 @@ class VoiceRecognition(ASRInterface):
             return text
 
     def _omni_transcribe_sync(self, wav_bytes: bytes) -> str:
+        """同步调用网关转写接口。"""
         response = httpx.post(
             f"{self.base_url}/api/transcribe",
             files={"audio": ("question.wav", wav_bytes, "audio/wav")},

@@ -1,15 +1,17 @@
-[CmdletBinding()]
+﻿[CmdletBinding()]
 param(
     [switch]$NoBrowser,
     [switch]$SkipDify
 )
 
+# 命令行启动器：按端口复用已运行服务，缺失时隐藏启动并等待就绪。
 $ErrorActionPreference = "Stop"
 $root = Split-Path -Parent $MyInvocation.MyCommand.Path
 $logDir = Join-Path $root "logs\demo"
 New-Item -ItemType Directory -Force -Path $logDir | Out-Null
 
 function Get-ListenerPid {
+    # 按端口查询正在监听的本机进程，用于判断服务是否已经启动。
     param([int]$Port)
     $line = netstat -ano |
         Select-String -Pattern "[:.]$Port\s" |
@@ -22,6 +24,7 @@ function Get-ListenerPid {
 }
 
 function Wait-ForPort {
+    # 在限定时间内轮询端口，避免服务尚未就绪就打开页面。
     param([int]$Port, [int]$Seconds = 40)
     $deadline = (Get-Date).AddSeconds($Seconds)
     while ((Get-Date) -lt $deadline) {
@@ -34,6 +37,7 @@ function Wait-ForPort {
 }
 
 function Start-DemoProcess {
+    # 隐藏窗口启动进程，并把 stdout/stderr 统一写入 logs/demo。
     param(
         [string]$Name,
         [string]$FilePath,
@@ -86,6 +90,7 @@ function Wait-DifyWeb {
 }
 
 function Start-Dify {
+    # 优先复用已就绪的 Dify；否则启动 Docker Desktop 并执行 Compose。
     if (Test-DifyWeb) {
         Write-Host "[skip] Dify already ready at http://127.0.0.1"
         return $true
@@ -173,6 +178,7 @@ if (-not (Test-Path (Join-Path $adminRoot "node_modules"))) {
     throw "Admin dependencies not found. Run npm install in scenic-guide\admin first."
 }
 
+# 1. 知识网关：数字人和管理后台都依赖它。
 if (-not (Get-ListenerPid -Port 8000)) {
     Start-DemoProcess `
         -Name "backend" `
@@ -188,6 +194,7 @@ if (-not (Get-ListenerPid -Port 8000)) {
     Write-Host "[skip] backend already listening on 8000"
 }
 
+# 2. 数字人：Open-LLM-VTuber Web 服务和 Live2D 前端。
 if (-not (Get-ListenerPid -Port 12393)) {
     Start-DemoProcess `
         -Name "avatar" `
@@ -198,6 +205,7 @@ if (-not (Get-ListenerPid -Port 12393)) {
     Write-Host "[skip] digital human already listening on 12393"
 }
 
+# 3. 管理后台：Vue + Vite 开发服务。
 if (-not (Get-ListenerPid -Port 5174)) {
     Start-DemoProcess `
         -Name "admin" `
@@ -215,6 +223,7 @@ foreach ($port in $ports) {
     }
 }
 
+# 4. Dify 是可选 RAG 依赖；失败时知识网关会回退本地检索。
 $difyReady = $null
 if ($SkipDify) {
     Write-Host "[skip] Dify disabled by -SkipDify"

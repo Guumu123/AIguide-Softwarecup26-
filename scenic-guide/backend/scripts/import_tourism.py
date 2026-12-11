@@ -1,3 +1,10 @@
+"""游客行为 Excel 的本地 ETL 脚本。
+
+处理链路：读取 Excel -> 字段标准化与校验 -> 临时表暂存 -> 去重
+-> 景点维表 -> 事实表 -> ADS 汇总 -> 质量检查 -> 激活导入批次。
+脚本输出独立 SQLite 分析库，不写入数字人实时会话库。
+"""
+
 from __future__ import annotations
 
 import argparse
@@ -91,6 +98,7 @@ HEADER_ALIASES = {
     "满意度": "satisfaction",
 }
 
+# 正式分析表：批次、事实、维表、ADS 和质量检查。
 SCHEMA_SQL = """
 CREATE TABLE IF NOT EXISTS tourism_import_batch (
     batch_id TEXT PRIMARY KEY,
@@ -289,6 +297,7 @@ CREATE TABLE IF NOT EXISTS dq_tourism_quality (
 );
 """
 
+# 临时暂存表：仅用于导入期间做批量校验和去重，不对外查询。
 STAGING_SQL = """
 CREATE TEMP TABLE stg_tourism_visit (
     source_row_no INTEGER PRIMARY KEY,
@@ -322,6 +331,8 @@ CREATE TEMP TABLE stg_tourism_visit (
 
 @dataclass
 class AttractionStats:
+    """导入过程中累计单个景点的类型、介绍文本和日期范围。"""
+
     display_name: str
     types: Counter[str] = field(default_factory=Counter)
     contents: Counter[str] = field(default_factory=Counter)
@@ -332,6 +343,8 @@ class AttractionStats:
 
 @dataclass
 class ImportResult:
+    """一次 ETL 完成后的批次统计，供命令行输出和报告生成使用。"""
+
     batch_id: str
     raw_row_count: int
     fact_row_count: int
@@ -458,6 +471,7 @@ def resolve_headers(values: tuple[Any, ...]) -> dict[str, int]:
 
 
 def iter_rows(excel_path: Path) -> Iterator[tuple[int, dict[str, Any]]]:
+    """以只读方式遍历 Excel 第一张工作表，并跳过空行。"""
     workbook = load_workbook(excel_path, read_only=True, data_only=True)
     try:
         worksheet = workbook[workbook.sheetnames[0]]
@@ -482,6 +496,7 @@ def normalize_row(
     raw: dict[str, Any],
     batch_id: str,
 ) -> tuple[dict[str, Any] | None, str | None]:
+    """标准化并校验一行原始数据；失败时返回错误原因而不是中断整批。"""
     try:
         tourist_id = as_text(raw["tourist_id"])
         attraction_name = as_text(raw["attraction_name"])
@@ -635,6 +650,7 @@ def build_dimensions(
     attractions: dict[str, AttractionStats],
     validity_errors: Counter[str],
 ) -> None:
+    """构建景点维表和介绍文本变体表，并记录类型冲突。"""
     counts = {
         row["attraction_id"]: row
         for row in connection.execute(
@@ -736,6 +752,7 @@ def build_fact(
     connection: sqlite3.Connection,
     batch_id: str,
 ) -> tuple[tuple[int, int, int, int], int, int]:
+    """去重后把暂存数据写入事实表，并标记重复键分组。"""
     exact_duplicate_rows = int(
         connection.execute(
             """
@@ -886,6 +903,7 @@ def build_dim_date(connection: sqlite3.Connection) -> None:
 
 
 def build_ads(connection: sqlite3.Connection, batch_id: str) -> None:
+    """构建总览、月度、景点、客群和消费结构等 ADS 汇总表。"""
     connection.execute(
         """
         INSERT INTO ads_tourism_overview
@@ -1080,6 +1098,7 @@ def build_quality(
     content_variant_count: int,
     unique_content_count: int,
 ) -> dict[str, Any]:
+    """汇总导入质量检查结果，为批次激活和后台展示提供依据。"""
     invalid_costs = int(
         connection.execute(
             """
@@ -1427,6 +1446,7 @@ def import_tourism(
     report_path: Path,
     hive_dir: Path | None = None,
 ) -> ImportResult:
+    """执行一次完整 ETL，并在质量检查通过后激活批次。"""
     started = time.perf_counter()
     started_at = utc_now()
     source_sha256 = file_sha256(excel_path)
@@ -1654,6 +1674,7 @@ def import_tourism(
 
 
 def build_parser() -> argparse.ArgumentParser:
+    """定义 Excel、数据库、报告和可选 Hive 导出参数。"""
     parser = argparse.ArgumentParser(
         description="导入游客行为 Excel，生成 SQLite 事实表、ADS 与质量报告。",
     )
@@ -1669,6 +1690,7 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def main() -> int:
+    """命令行入口；成功输出 JSON 统计，失败返回非零退出码。"""
     args = build_parser().parse_args()
     try:
         result = import_tourism(

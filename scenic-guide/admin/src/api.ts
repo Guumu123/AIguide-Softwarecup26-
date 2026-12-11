@@ -1,3 +1,4 @@
+// 管理后台 HTTP 封装：统一处理 JSON 请求、错误信息和各业务接口地址。
 import type {
   AvatarProfile,
   DashboardData,
@@ -16,6 +17,7 @@ import type {
 } from "./types";
 
 async function getJson<T>(path: string): Promise<T> {
+  // 通用 GET 请求：后端错误优先读取 detail 字段。
   const response = await fetch(path);
   if (!response.ok) {
     const body = (await response.json().catch(() => ({}))) as {
@@ -27,14 +29,17 @@ async function getJson<T>(path: string): Promise<T> {
 }
 
 export function getOverview(): Promise<OverviewData> {
+  // 数据总览：KPI、趋势、热门问题和最近对话。
   return getJson<OverviewData>("/api/admin/overview");
 }
 
 export function getKnowledge(): Promise<KnowledgeData> {
+  // 知识库：Dify 绑定、本地/远程文档和 FAQ。
   return getJson<KnowledgeData>("/api/admin/knowledge");
 }
 
 export async function retrieveKnowledge(query: string, topK = 4) {
+  // 知识库检索测试，响应中的 source 用于区分 Dify 和本地回退。
   const response = await fetch("/api/admin/knowledge/retrieve", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
@@ -56,6 +61,7 @@ export async function retrieveKnowledge(query: string, topK = 4) {
 }
 
 export async function uploadKnowledge(file: File, docType = "景区资料") {
+  // 以 multipart/form-data 上传文档，后端会同时写本地索引和 Dify。
   const form = new FormData();
   form.append("file", file);
   form.append("doc_type", docType);
@@ -71,6 +77,7 @@ export async function uploadKnowledge(file: File, docType = "景区资料") {
 }
 
 export async function deleteKnowledge(documentId: string) {
+  // 删除文档时同时清理本地记录和 Dify 向量文档。
   const response = await fetch(
     `/api/admin/knowledge/documents/${encodeURIComponent(documentId)}`,
     { method: "DELETE" }
@@ -91,6 +98,7 @@ export type FaqInput = {
 };
 
 export async function saveFaq(faq: FaqInput, faqId?: string) {
+  // 有 faqId 时更新，否则新增 FAQ。
   const response = await fetch(
     faqId
       ? `/api/admin/knowledge/faqs/${encodeURIComponent(faqId)}`
@@ -128,6 +136,7 @@ export async function getAvatar(): Promise<{
 }
 
 export async function saveAvatar(profile: AvatarProfile) {
+  // 保存形象记录；实际 Live2D 皮套仍由 digital-human/conf.yaml 决定。
   const response = await fetch("/api/admin/avatar", {
     method: "PUT",
     headers: { "Content-Type": "application/json" },
@@ -141,24 +150,29 @@ export async function saveAvatar(profile: AvatarProfile) {
 }
 
 export function getSentiment(): Promise<SentimentData> {
+  // 游客感受度：情感比例、趋势、关注点和服务建议。
   return getJson<SentimentData>("/api/admin/sentiment");
 }
 
 export function getDashboard(): Promise<DashboardData> {
+  // 数据大屏：实时 KPI、小时趋势、热门问题和健康指标。
   return getJson<DashboardData>("/api/admin/dashboard");
 }
 
 export async function getConversations() {
+  // 最近对话轮次，用于落库证明和对话管理页。
   return getJson<{ source: string; total: number; items: import("./types").Conversation[] }>(
     "/api/admin/conversations"
   );
 }
 
 export function getRouteAnalytics(): Promise<RouteAnalytics> {
+  // 路线生成、采纳、完成、评分和兴趣分布。
   return getJson<RouteAnalytics>("/api/admin/routes/analytics");
 }
 
 function tourismQuery(query: TourismFilterQuery = {}) {
+  // 只把非空筛选条件写入 URL，避免产生无意义参数。
   const params = new URLSearchParams();
   Object.entries(query).forEach(([key, value]) => {
     if (value !== undefined && value !== null && value !== "") {
@@ -170,6 +184,7 @@ function tourismQuery(query: TourismFilterQuery = {}) {
 }
 
 export function getTourismMeta(): Promise<TourismMeta> {
+  // 游客分析筛选项和可用日期范围。
   return getJson<TourismMeta>("/api/admin/tourism/meta");
 }
 
