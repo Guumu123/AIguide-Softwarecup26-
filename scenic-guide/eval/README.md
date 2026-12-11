@@ -100,6 +100,20 @@ OpenAI 兼容、WebSocket、数字人 E2E、前端、前端构建和回归幂等
 `--skip-build` 可跳过两个前端的 `npm run build`，只跑运行时断言。Dify 未启动时检索会回退到
 本地索引，报告中 `source` 字段会体现实际使用的检索来源。
 
+## 验证浏览器麦克风链路
+
+`mic_e2e.py` 按前端真实协议（`mic-audio-data` → `mic-audio-end`）把一段真实人声投喂给数字人，
+用于复核浏览器录音从采集、转写、检索、生成到回放和落库的完整路径：
+
+```powershell
+digital-human\.venv\Scripts\python.exe scenic-guide\eval\mic_e2e.py `
+  --wav scenic-guide\eval\p0_audio\q001.wav --keep-open 3
+```
+
+脚本会打印转写文本、字幕增量、首音频到达时刻与 `display_text`，并把该轮写入 `guide.db` 的
+`conversation_turn`（`input_mode=voice`）。`--keep-open` 用于在收到首包后继续保持连接，避免
+服务端把该轮记为 `interrupted=1`。链路口径与实测结果见 `技术文档/02_语音交互与Live2D专项设计.md` §4.7。
+
 ## 运行数字人完整链路延迟
 
 该测试使用 `digital-human` 的真实 WebSocket 链路，必须同时启动 `scenic-guide/backend`

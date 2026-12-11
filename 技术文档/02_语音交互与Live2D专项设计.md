@@ -293,24 +293,31 @@ CREATE INDEX kb_item_search_tsv_idx
 
 当前演示采用半双工语音问答：
 
-- 用户手动点击麦克风开始录音，再次点击结束；
+- 用户手动点击麦克风开始收音；收音开启后由浏览器侧 Silero VAD 自动检测说话结束并提交本轮
+  （具体行为与 §4.7 一致；此处「手动开始/结束」指收音开关，而非逐句手动提交）；
 - 浏览器把这一段录音编码为 16 kHz、16-bit、单声道 WAV；
-- 后端先调用 `/api/transcribe` 完成语音转写，再走文本问答；
-- 回答文本可按 SSE 流式返回，语音按 TTS 生成结果播放；
+- 后端把整段音频提交给知识网关的 `/api/chat/audio/stream`，由网关依次完成转写、检索与生成
+  （v5.0 基线为「先调 `/api/transcribe` 再走文本问答」，实际实现见 §4.7）；
+- 回答文本按 SSE 流式返回，语音由同一次 Omni 调用生成后分片回传播放；
 - 数字人播报时，用户可以点击停止/打断，客户端停止播放并开始新一轮录音。
 
 本期明确不做：
 
 - 麦克风持续收音；
-- 自动 VAD 判定用户开口/结束；
 - 数字人播报时自动检测插话并取消；
 - 同一时刻双向音频流（真正的全双工）；
 - 基于 AEC/WebRTC 的公网实时音频；
 - 首音频 P50/P95 的硬性承诺。
 
-这些能力实现难度高、现场回声和误触发风险大，收益不足以支撑本期课程设计目标。
+> **2026-12-11 勘误**：原列表中的「自动 VAD 判定用户开口/结束」已不成立。当前实现由浏览器侧 Silero VAD
+> 检测说话结束并自动提交本轮（见 §4.7）；**持续收音**与**播报中自动插话取消**仍然不做。
+
+除已实现项外，这些能力实现难度高、现场回声和误触发风险大，收益不足以支撑本期课程设计目标。
 
 ### 4.2 当前链路
+
+> 下图是 2026-11-19 v5.0 的原始设计口径。**实际实现已演进为浏览器 VAD 自动断句 + 单一 HTTP 流式接口**，
+> 详见 §4.7「浏览器人声数据的流动路径与实测」。§4.2 保留作为设计基线对照。
 
 ```text
 用户点击录音
@@ -404,6 +411,115 @@ CREATE INDEX kb_item_search_tsv_idx
 - TTS 开始 → 浏览器实际播放。
 
 报告里应写“实测值”和测试条件；没有测试就不写指标。
+
+### 4.7 浏览器人声数据的流动路径与实测
+
+> 本节记录 2026-12-11 实测的当前实现：浏览器麦克风采集的人声从采集到落库的完整路径，
+> 以及每一步的承载组件与实测数据。§4.2 是 v5.0 的设计基线，本节是实际落地口径，
+> 两者在「谁负责断句」和「音频走几跳」上有实质差异。
+
+#### 4.7.1 全链路
+
+```text
+① 采集    浏览器 12393   getUserMedia + AudioContext + AudioWorklet
+                     浏览器侧 Silero VAD（silero_vad_v5.onnx）检测说话起止
+                     按 4096 采样点分片，[-1,1] 浮点数组
+                     WebSocket  ws://127.0.0.1:12393/client-ws
+                       {type: mic-audio-data, audio: [...] }   逐片
+                       {type: mic-audio-end, images: [...]}     结束（可带截图）
+② 缓冲    数字人 12393   websocket_handler.py:_handle_audio_data
+                     每片转 np.float32 追加进 received_data_buffers[client_uid]
+                     仅驻留内存，不落盘
+③ 封装    数字人 12393   guide_speech.py:stream_guide_audio
+                     累积数组统一转 16 kHz / 16-bit / mono WAV
+④ 转写    网关 8000      POST /api/chat/audio/stream（multipart: audio=question.wav）
+                     chat.py:chat_audio_stream → omni.transcribe_audio(wav)
+                     DashScope qwen3.5-omni-flash（OpenAI 兼容 chat/completions）
+⑤ 检索    网关 8000      retrieve(question) → Dify 向量库（dataset a1516dbb…）
+⑥ 生成    网关 8000      omni.stream_speech(question, 引用片段)
+                     同一次调用同时产出文本增量 delta.text 与 24 kHz PCM delta.audio_pcm
+⑦ 下发    网关 8000      SSE 事件流
+                     transcript → retrieval → text.delta×N → audio.chunk×N → done
+⑧ 回放    数字人 12393   guide_speech.py 解码 base64 PCM
+                     重新按首批 300 ms / 后续每批 500 ms 封装成 WAV，base64 后经 WebSocket
+                       {type: audio, audio: <WAV base64>, volumes: [...], display_text: {...}}
+                     转写文本另以 user-input-transcription、累积答案以 full-text 推送，供字幕
+⑨ 落库    网关 8000      store.record_turn() → SQLite guide.db 的 conversation_turn
+                     问题、答案、引用 JSON、检索来源、模型、首音频/总耗时、打断标记
+```
+
+#### 4.7.2 数据最终去向
+
+| 数据 | 去向 | 是否持久化 |
+|---|---|---|
+| 麦克风 PCM | 12393 进程内存缓冲 → WAV → HTTP 送 8000 | 否，用完即弃 |
+| 转写文本 | `conversation_turn.user_text`；WebSocket 字幕 | 是（文本） |
+| 回答文本 | `conversation_turn.answer_text`；WebSocket 字幕 | 是（文本） |
+| 引用片段 | `conversation_turn.citations_json`；后台知识库与对话管理页 | 是（文本） |
+| 检索来源/模型/延迟 | `retrieval_source`、`model`、`first_audio_ms`、`total_ms` | 是 |
+| 合成音频 | 24 kHz PCM → WAV → WebSocket → 浏览器扬声器 | 否，不落盘 |
+
+**人声录音本身既不入库也不落盘**，系统内只保留文本、引用与耗时指标；后台「对话管理」能看到语音轮次的
+问题、回答、首音频延迟与打断标记，但看不到也存不下录音。
+
+#### 4.7.3 实测结果
+
+按前端真实协议（`mic-audio-data` → `mic-audio-end`）投喂真实人声样本
+`scenic-guide/eval/p0_audio/q001.wav`（16 kHz 单声道），经数字人 WebSocket 走完整条链路。
+复现命令：
+
+```powershell
+digital-human\.venv\Scripts\python.exe scenic-guide\eval\mic_e2e.py `
+  --wav scenic-guide\eval\p0_audio\q001.wav --keep-open 3
+```
+
+实测输出：
+
+```text
+sent mic-audio-data chunks=26 pcm_bytes=82176 rate=16000 in 2783ms
+recv user-input-transcription: 灵山大佛通高多少米？
+recv full-text: 灵山大佛通高 88 米，其中佛体 79 米、莲花瓣 9 米。如果算上台基，总高度是 101.5 米。…
+recv audio #1 b64len=19260 FIRST_AUDIO_AT=8571ms
+RESULT transcript='灵山大佛通高多少米？' audio_chunks=1 first_audio_ms=8571
+```
+
+对应轮次在 `guide.db` 的 `conversation_turn` 落库结果：
+
+```text
+session_id=d044ae64-…  input_mode=voice
+user_text=灵山大佛通高多少米？  answer=灵山大佛通高 88 米，其中佛体 79 米、莲花瓣 9 米。
+retrieval_source=dify  first_audio_ms=5643  total_ms=7806  interrupted=0
+```
+
+| 观测项 | 实测值 | 说明 |
+|---|---|---|
+| 转写准确 | 「灵山大佛通高多少米？」 | 与样本原话一致 |
+| 检索来源 | `dify` | 走真实向量库，非本地回退 |
+| 网关侧首音频 | 5643 ms | `conversation_turn.first_audio_ms`，只统计网关从收音频到出音频 |
+| 端到端首音频 | 8571 ms | 客户端观测值，含约 2783 ms 喂音频时间；用户说话时长本身即首音频延迟的一部分 |
+| 落库完整性 | `input_mode=voice`、`interrupted=0`、含引用与耗时 | 客户端提前断开时置 `interrupted=1` |
+
+上述延迟为单次实测值，同一命令复跑存在正常波动（复跑实测喂音频 2746 ms、首包 7744 ms，与上表同量级），
+不作为 P50/P95 指标引用。首音频的正式验收口径与分布见 `09` 与 `10` 两份文档。
+
+补充：截至 2026-12-11 20:03，`conversation_turn` 现存 539 条 `text` 与 163 条 `voice` 轮次，
+其中 147 条语音轮次带引用，说明语音链路是长期在用的既有路径，而非新搭通路。
+
+两处首音频口径不同：网关 `first_audio_ms` 从收到整段 WAV 起算（5643 ms），客户端观测值从投喂第一片起算，
+因此包含约 2783 ms 的说话时间（8571 ms）。答辩引用延迟时必须写明用哪个口径，两者不可直接比较。
+首音频验收的正式口径与分布见 `09_数字人5秒延迟验收优化方案.md` 与 `10_数字人5秒验收实施报告.md`。
+
+#### 4.7.4 两点实现差异
+
+1. **断句责任在浏览器**。前端 bundle 只发 `mic-audio-data` / `mic-audio-end`，说话起止由浏览器侧 Silero VAD
+   （`onSpeechStart` / `onSpeechRealStart` / `onSpeechEnd`）判定，`onSpeechEnd` 回调里调用 `sendAudioPartition`
+   把整段音频发出；VAD 判定为误触发时走 `onVADMisfire`，只提示「检测到语音但过于简短」而不发包。
+   用户点麦克风按钮是**开启收音**的动作（`handleMicToggle` → `startMic`），开启后由 VAD 自动断句提交；
+   `autoStopMic` 默认关闭，即 AI 播报结束不自动复开收音，仍需手动点麦。
+   后端另有 `_handle_raw_audio_data` 支持 `raw-audio-data` 消息并用服务端 Silero VAD 判断、回报 `control: interrupt`，
+   但当前前端未使用该消息类型，服务端 VAD 是为其他客户端预留的分支。
+2. **ASR 有离线兜底**。`asr/omni_asr.py` 在 Omni 失败时回退 Windows 原生离线识别（`scripts/asr_windows.ps1`），
+   保证断网演示不因转写服务不可用而中断。
 
 ---
 
