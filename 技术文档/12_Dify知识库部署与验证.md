@@ -207,7 +207,7 @@ DELETE /v1/datasets/{dataset_id}/documents/{document_id}
 
 ### 4.4 启动器自动管理
 
-`数字人控制台.exe` 增加“Dify 知识库”卡片：
+`数字人控制台.exe`（历史版本，现已改名 `景区向导管理台.exe` 并瘦身为只拉起本地桌面应用）增加“Dify 知识库”卡片：
 
 - 状态检测使用本机 `80` 端口，与其余三个服务一致；
 - 点击“启动”时先请求 `http://127.0.0.1/`，未就绪则检查 Docker/Compose；
@@ -403,7 +403,7 @@ multipart 客户端不受影响；排障时应先查看实际 multipart `filenam
 ## 8. 相关文件
 
 - 部署说明：`scenic-guide/infra/README.md`
-- 启动器：`demo-launcher/Program.cs`、`数字人控制台.exe`
+- 启动器：`demo-launcher/Program.cs`、`景区向导管理台.exe`（现仅拉起本地桌面应用；Dify 启停已迁入应用内运行控制页）
 - 命令行启动：`start-demo.ps1`
 - 启动器文档：`技术文档/05_演示启动器与运行控制.md`
 - 适配器：`scenic-guide/backend/app/services/dify.py`
