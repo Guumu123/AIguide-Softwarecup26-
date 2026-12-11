@@ -682,7 +682,7 @@ skinparam ranksep 50
 package "表现层" {
   component "数字人 Web 前端\nLive2D / 字幕 / 播放队列" as WEB
   component "Vue 管理后台\n知识·形象·感受度·大屏·分析" as ADMINWEB
-  component "景区向导管理台.exe\n拉起本地桌面应用" as LAUNCHER
+  component "景区导览数字人后台.exe\n拉起本地桌面应用" as LAUNCHER
 }
 package "交互与会话层（digital-human，:12393）" {
   component "Open-LLM-VTuber 会话服务\nWebSocket / Agent / TTS" as AV
@@ -773,7 +773,7 @@ node "Windows 10/11 演示主机（服务仅绑定 127.0.0.1）" as HOST {
       database "PostgreSQL / Weaviate" as DIFYDB
     }
   }
-  component "景区向导管理台.exe\n拉起本地桌面应用\n服务启停迁入应用内" as LAUNCHER
+  component "景区导览数字人后台.exe\n拉起本地桌面应用\n服务启停迁入应用内" as LAUNCHER
 }
 
 cloud "阿里云 DashScope" as DASH {

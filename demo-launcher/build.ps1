@@ -7,7 +7,7 @@ $iconPath = Join-Path $launcherRoot "digital-human.ico"
 $iconSource = Join-Path $projectRoot "digital-human\avatars\deepfish.png"
 $iconBuilder = Join-Path $launcherRoot "make-icon.ps1"
 # Output name is now the desktop app name; the launcher only starts the local app.
-$outputName = (-join ([char[]](0x666F, 0x533A, 0x5411, 0x5BFC, 0x7BA1, 0x7406, 0x53F0))) + ".exe"
+$outputName = (-join ([char[]](0x666F, 0x533A, 0x5BFC, 0x89C8, 0x6570, 0x5B57, 0x4EBA, 0x540E, 0x53F0))) + ".exe"
 $outputPath = Join-Path $projectRoot $outputName
 
 if ($PSVersionTable.PSEdition -ne "Desktop") {

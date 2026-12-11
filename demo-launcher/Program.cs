@@ -8,7 +8,7 @@ using System.Windows.Forms;
 namespace ScenicGuide
 {
     /// <summary>
-    /// 景区向导管理台的启动器。
+    /// 景区导览数字人后台的启动器。
     ///
     /// 早期版本负责启停知识网关、数字人、管理后台和 Dify 四个服务，
     /// 现在这些能力全部迁入本地桌面应用（scenic-guide/desktop），
@@ -16,8 +16,8 @@ namespace ScenicGuide
     /// </summary>
     internal static class Program
     {
-        internal const string WindowTitle = "景区向导管理台";
-        internal const string PackagedExeName = "景区向导管理台.exe";
+        internal const string WindowTitle = "景区导览数字人后台";
+        internal const string PackagedExeName = "景区导览数字人后台.exe";
         private const string MutexName = "ScenicGuide.Launcher.2026";
 
         [STAThread]
@@ -69,7 +69,7 @@ namespace ScenicGuide
             Controls.Add(title);
 
             Label hint = new Label();
-            hint.Text = "本机管理员专属的景区向导运营看板。点击下方按钮打开本地应用，数字人页面将在应用内启动。";
+            hint.Text = "本机管理员专属的景区导览数字人运营后台。点击下方按钮打开本地应用，数字人页面将在应用内启动。";
             hint.Font = new Font("Microsoft YaHei UI", 9.5F);
             hint.ForeColor = Color.FromArgb(88, 96, 105);
             hint.AutoSize = true;
@@ -81,7 +81,7 @@ namespace ScenicGuide
             _status.Location = new Point(28, 104);
             Controls.Add(_status);
 
-            _openButton.Text = "打开管理台";
+            _openButton.Text = "打开后台";
             _openButton.Font = new Font("Microsoft YaHei UI", 11F, FontStyle.Bold);
             _openButton.BackColor = Color.FromArgb(24, 108, 168);
             _openButton.ForeColor = Color.White;
@@ -148,7 +148,7 @@ namespace ScenicGuide
                 if (File.Exists(packaged))
                 {
                     Start(packaged, ProjectRootArgument());
-                    Append("已启动打包版管理台。");
+                    Append("已启动打包版后台。");
                     return;
                 }
 
@@ -156,7 +156,7 @@ namespace ScenicGuide
                 if (File.Exists(electron))
                 {
                     Start(electron, Quote(AppDirectory()) + " " + ProjectRootArgument());
-                    Append("已启动开发模式管理台。");
+                    Append("已启动开发模式后台。");
                     return;
                 }
 
