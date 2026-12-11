@@ -3,7 +3,8 @@ AI 景区数字人向导（灵山小向导）　UML 九种图（PlantUML 源码�
 ================================================================================
 项目基线：Open-LLM-VTuber 1.2.1 + scenic-guide 知识网关/管理后台 + Dify 1.20.0
 依据文档：课程设计文档 01 需求分析 / 02 概要设计 / 03 详细设计 / 04 数据库设计
-生成日期：2026-12-09
+生成日期：2026-12-11（2026-12-11 校正：图 2/4/8/9 中的数字人目录名统一改为 digital-human，
+           并按 PlantUML 1.2025.10 重渲染对应 PNG；其余 7 张内容未变，未重新生成）
 
 【使用说明】
 1. 以下每段代码都是独立完整的 PlantUML 代码块，复制到任意 PlantUML 渲染器即可出图。
@@ -297,7 +298,7 @@ package "接口层（FastAPI :8000）" {
   }
 }
 
-package "数字人桥接层（app-v2）" {
+package "数字人桥接层（digital-human）" {
   class GuideSpeechProxy {
     - firstAudioWindowMs : Integer = 8000
     + relayAudio(pcm) : void
@@ -441,8 +442,8 @@ skinparam sequenceMessageAlign left
 autonumber
 
 actor "游客" as U
-participant "数字人前端\n(app-v2 Web)" as FE
-participant "数字人会话服务\napp-v2" as AV
+participant "数字人前端\n(digital-human Web)" as FE
+participant "数字人会话服务\ndigital-human" as AV
 participant "OpenAI 兼容层\n/v1/chat/completions" as OC
 participant "检索服务\nRetrievalService" as R
 participant "DifyAdapter" as D
@@ -683,7 +684,7 @@ package "表现层" {
   component "Vue 管理后台\n知识·形象·感受度·大屏·分析" as ADMINWEB
   component "数字人控制台.exe\n端口检测 / 进程启停" as LAUNCHER
 }
-package "交互与会话层（app-v2，:12393）" {
+package "交互与会话层（digital-human，:12393）" {
   component "Open-LLM-VTuber 会话服务\nWebSocket / Agent / TTS" as AV
   component "GuideSpeechProxy\nSSE 音频桥接 / WAV 封装" as PROXY
 }
@@ -753,7 +754,7 @@ node "浏览器（游客 / 运营终端）\nEdge / Chromium" as BROWSER {
 }
 
 node "Windows 10/11 演示主机（服务仅绑定 127.0.0.1）" as HOST {
-  node "app-v2 Python 环境" as AVNODE {
+  node "digital-human\nPython 环境" as AVNODE {
     component "Open-LLM-VTuber\n:12393" as AV
     artifact "conf.yaml" as CONF
   }
