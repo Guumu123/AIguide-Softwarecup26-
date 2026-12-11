@@ -1,0 +1,977 @@
+{
+  "generated_at": "2026-12-11T13:28:26.158872+00:00",
+  "duration_sec": 44.2,
+  "summary": {
+    "total": 75,
+    "passed": 75,
+    "failed": 0,
+    "skipped": 0
+  },
+  "results": [
+    {
+      "group": "基础设施",
+      "name": "端口监听 知识网关 8000",
+      "ok": true,
+      "skipped": false,
+      "detail": "",
+      "data": null
+    },
+    {
+      "group": "基础设施",
+      "name": "端口监听 数字人 12393",
+      "ok": true,
+      "skipped": false,
+      "detail": "",
+      "data": null
+    },
+    {
+      "group": "基础设施",
+      "name": "端口监听 管理后台 5174",
+      "ok": true,
+      "skipped": false,
+      "detail": "",
+      "data": null
+    },
+    {
+      "group": "基础设施",
+      "name": "GET /api/health 字段完整",
+      "ok": true,
+      "skipped": false,
+      "detail": "omni=True dify=True model=qwen3.5-omni-flash turns=712 docs=3",
+      "data": {
+        "status": "ok",
+        "env": "development",
+        "omni_configured": true,
+        "dify_configured": true,
+        "omni_model": "qwen3.5-omni-flash",
+        "storage": "sqlite",
+        "local_documents": 3,
+        "local_turns": 712
+      }
+    },
+    {
+      "group": "基础设施",
+      "name": "数据库 guide.db 可读",
+      "ok": true,
+      "skipped": false,
+      "detail": "10 张业务表（期望 10）",
+      "data": [
+        "avatar_profile",
+        "conversation_session",
+        "conversation_turn",
+        "route_recommendation",
+        "knowledge_document",
+        "knowledge_chunk",
+        "faq",
+        "admin_user",
+        "admin_session",
+        "admin_audit_log"
+      ]
+    },
+    {
+      "group": "基础设施",
+      "name": "guide.db 含管理端账号/会话/审计三表",
+      "ok": true,
+      "skipped": false,
+      "detail": "缺少=无",
+      "data": [
+        "admin_audit_log",
+        "admin_session",
+        "admin_user",
+        "avatar_profile",
+        "conversation_session",
+        "conversation_turn",
+        "faq",
+        "knowledge_chunk",
+        "knowledge_document",
+        "route_recommendation"
+      ]
+    },
+    {
+      "group": "基础设施",
+      "name": "数据库 tourism-analysis.db 可读",
+      "ok": true,
+      "skipped": false,
+      "detail": "11 张业务表（期望 11）",
+      "data": [
+        "tourism_import_batch",
+        "fact_tourism_visit",
+        "dim_attraction",
+        "dim_attraction_content_variant",
+        "dim_date",
+        "ads_tourism_monthly",
+        "ads_attraction_metrics",
+        "ads_segment_metrics",
+        "ads_spending_mix",
+        "dq_tourism_quality",
+        "ads_tourism_overview"
+      ]
+    },
+    {
+      "group": "游客端API",
+      "name": "POST /api/chat 事实问答",
+      "ok": true,
+      "skipped": false,
+      "detail": "1848ms source=dify answer=灵山大佛通高88米，其中佛体79米，莲花瓣9米。如果算上台基，总高是101.5米",
+      "data": {
+        "elapsed_ms": 1848,
+        "source": "dify",
+        "answer": "灵山大佛通高88米，其中佛体79米，莲花瓣9米。如果算上台基，总高是101.5米。",
+        "citations": 3,
+        "model": "qwen3.5-omni-flash"
+      }
+    },
+    {
+      "group": "游客端API",
+      "name": "POST /api/chat 空文本被拒",
+      "ok": true,
+      "skipped": false,
+      "detail": "HTTP 422",
+      "data": null
+    },
+    {
+      "group": "游客端API",
+      "name": "POST /api/chat 超长文本被拒",
+      "ok": true,
+      "skipped": false,
+      "detail": "HTTP 422",
+      "data": null
+    },
+    {
+      "group": "游客端API",
+      "name": "GET /api/avatar/config",
+      "ok": true,
+      "skipped": false,
+      "detail": "skin=deepfish voice=Cherry published=True",
+      "data": {
+        "name": "灵山小向导",
+        "skin_id": "deepfish",
+        "model_url": "/live2d-models/deepfish/deepfish.model3.json",
+        "preview_url": null,
+        "voice_id": "Cherry",
+        "voice_speed": 1.0,
+        "speech_style": "story",
+        "ui_theme": "zen_cyan",
+        "license_note": "DeepFish 大肥鱼 · 神宫凉子 · CC BY-NC-SA 4.0；仅课程演示，不可二次分发",
+        "published": true,
+        "updated_at": "2026-12-11T13:26:50+00:00"
+      }
+    },
+    {
+      "group": "游客端API",
+      "name": "POST /api/routes/recommend 生成路线",
+      "ok": true,
+      "skipped": false,
+      "detail": "route_id=13 景点数=3 总时长=155 节奏=轻松节奏：优先电梯、室内景点和连续休息点",
+      "data": {
+        "route_id": 13,
+        "summary": {
+          "total_minutes": 155,
+          "remaining_minutes": 25,
+          "pace": "轻松节奏：优先电梯、室内景点和连续休息点，单段步行不超过 20 分钟。"
+        },
+        "route": [
+          {
+            "order": 1,
+            "id": "ls-buddha",
+            "name": "灵山大佛",
+            "minutes": 75,
+            "highlight": "了解大佛建造背景与88米通高的构成，乘电梯可减少台阶。",
+            "rest": "大佛平台设有休息区。"
+          },
+          {
+            "order": 2,
+            "id": "ls-nine-dragons",
+            "name": "九龙灌浴",
+            "minutes": 35,
+            "highlight": "结合佛祖诞生故事观看动态表演，提前十分钟到场占位。",
+            "rest": "广场周边有座椅和饮水点。"
+          },
+          {
+            "order": 3,
+            "id": "ls-five-mandala",
+            "name": "五印坛城",
+            "minutes": 45,
+            "highlight": "了解藏传佛教建筑与五印含义，适合对文化细节感兴趣的游客。",
+            "rest": "出口附近有休憩空间。"
+          }
+        ]
+      }
+    },
+    {
+      "group": "游客端API",
+      "name": "POST /api/routes/recommend 参数越界被拒",
+      "ok": true,
+      "skipped": false,
+      "detail": "HTTP 422",
+      "data": null
+    },
+    {
+      "group": "游客端API",
+      "name": "POST /api/routes/{id}/adopt 采纳",
+      "ok": true,
+      "skipped": false,
+      "detail": "HTTP 200",
+      "data": {
+        "route_id": 13,
+        "adopted": true
+      }
+    },
+    {
+      "group": "游客端API",
+      "name": "POST /api/routes/不存在/adopt 返回 404",
+      "ok": true,
+      "skipped": false,
+      "detail": "HTTP 404",
+      "data": null
+    },
+    {
+      "group": "语音链路",
+      "name": "POST /api/transcribe 真实转写",
+      "ok": true,
+      "skipped": false,
+      "detail": "1981ms text='灵山大佛通高多少米？' model=qwen3.5-omni-flash",
+      "data": {
+        "text": "灵山大佛通高多少米？",
+        "model": "qwen3.5-omni-flash"
+      }
+    },
+    {
+      "group": "语音链路",
+      "name": "POST /api/chat/audio 音频问答",
+      "ok": true,
+      "skipped": false,
+      "detail": "5748ms 转写='灵山大佛通高多少米？' 音频字节=609280 引用=3",
+      "data": {
+        "question": "灵山大佛通高多少米？",
+        "answer": "灵山大佛通高 88 米，其中佛体 79 米，莲花瓣 9 米。如果包含台基，总高为 101.5 米。",
+        "citations": [
+          {
+            "content": "灵山大佛高度口径\n- 通高（不含台基）：88 米，其中佛体 79 米、莲花瓣 9 米。\n- 含台基总高：101.5 米。\n- 回答“总高度”时，应主动说明是否包含台基，避免把 88 米与 101.5 米混用。",
+            "score": 0.9410411834504236,
+            "source": "灵山胜境运营信息补充.md"
+          },
+          {
+            "content": "核心景点特色详解：佛教艺术的殿堂\n灵山大佛：世界最高露天青铜释迦牟尼立像\n| 项目 | 详细信息 |\n| --- | --- |\n| 基本数据 | 通高88米（佛体79米，莲花瓣9米），总高101.5米，总用铜量725吨，佛体由1560块6-8毫米厚的铜壁板构成，焊缝总长度逾35公里，相当于一个半足球场大小的铜壁板面积 |\n| 建造工艺 | 采用现代高科技与传统工艺相结合的方式，历经3年工期（1994-1997年），经过钢筋混凝土结构浇制、钢支架安装、铜片拼装焊接、整体抛光着色等阶段 |\n| 佛教意义 | 右手施无畏印（除却众生痛苦），左手施与愿印（赐予众生欢乐），216级登云道暗合佛教108烦恼与108愿望，分为两段，前段108级为\"烦恼尽除\"，后段108级为\"愿望圆满\" |\n| 最佳体验 | 登顶抱佛脚，俯瞰太湖全景，感受大佛宏伟气势；在不同角度拍摄大佛，尤其是在夕阳西下时，金色阳光洒在大佛身上，佛光普照，美不胜收 |\n灵山梵宫：佛教艺术的卢浮宫\n| 项目 | 详细信息 |\n| --- | --- |\n| 建筑规模 |",
+            "score": 0.8334161548865118,
+            "source": "灵山胜境：历史、文化、景点特色与个性化游览指南.docx"
+          },
+          {
+            "content": "| 全天开放，宗教活动正常开展；钟楼定时有钟声表演，具体时间以景区广播通知为准，寺内禁止大声喧哗，需保持庄严肃穆。 | 景区历史文化根基，始建于唐贞观年间，是江南千年禅宗祖庭，承载着丰富的佛教文化与历史底蕴，是了解灵山历史的重要场所。 |\n| 灵山胜境 | LS-011 | 灵山大佛 | 祥符禅寺北侧，秦履峰南侧，矗立在景区最高处，是整个灵山胜境的核心地标，可俯瞰整个景区及太湖风光。 | 佛像高88m（主体高度79m+莲花瓣高度9m），含台基总高101.5m，耗铜量达725吨，由2000块铸铜面板拼接而成， | | | | | | |\n| 灵山胜境 | LS-012 | 佛教文化博览馆 | 灵山大佛座基内，共三层结构，每层功能不同，布局合理，是灵山博物馆的核心展区，地理位置便利，方便游客参观，与佛脚平台入口相邻。 | 总建筑面积达10000㎡，为三层框架结构，层高均超4米，空间开阔通透；一层展示五方五佛与佛教四大名山文化，二层介绍世界佛教发展史，三层为万佛殿；馆内配备智能导览屏、沉浸式投影、文物复刻展柜等现代化展陈设施。",
+            "score": 0.3760987267051133,
+            "source": "灵山胜境 景点结构化数据集.docx"
+          }
+        ],
+        "retrieval_source": "dify",
+        "model": "qwen3.5-omni-flash",
+        "audio_format": "pcm_s16le",
+        "audio_sample_rate": 24000,
+        "audio_bytes": 609280
+      }
+    },
+    {
+      "group": "语音链路",
+      "name": "POST /api/chat/audio/stream SSE 事件",
+      "ok": true,
+      "skipped": false,
+      "detail": "事件=['transcript', 'retrieval', 'text.delta', 'text.delta', 'text.delta', 'text.delta', 'text.delta', 'text.delta', 'text.delta', 'text.delta', 'text.delta', 'text.delta', 'text.delta', 'audio.chunk', 'audio.chunk', 'audio.chunk', 'audio.chunk', 'audio.chunk', 'audio.chunk', 'audio.chunk', 'audio.chunk', 'audio.chunk', 'audio.chunk', 'audio.chunk', 'audio.chunk', 'audio.chunk', 'audio.chunk', 'audio.chunk', 'audio.chunk', 'audio.chunk', 'audio.chunk', 'audio.chunk', 'audio.chunk', 'audio.chunk', 'audio.chunk', 'audio.chunk', 'audio.chunk', 'audio.chunk', 'audio.chunk', 'audio.chunk', 'audio.chunk', 'audio.chunk', 'done'] 首个音频=5445ms done.total_ms=5692",
+      "data": {
+        "events": [
+          "transcript",
+          "retrieval",
+          "text.delta",
+          "text.delta",
+          "text.delta",
+          "text.delta",
+          "text.delta",
+          "text.delta",
+          "text.delta",
+          "text.delta",
+          "text.delta",
+          "text.delta",
+          "text.delta",
+          "audio.chunk",
+          "audio.chunk",
+          "audio.chunk",
+          "audio.chunk",
+          "audio.chunk",
+          "audio.chunk",
+          "audio.chunk",
+          "audio.chunk",
+          "audio.chunk",
+          "audio.chunk",
+          "audio.chunk",
+          "audio.chunk",
+          "audio.chunk",
+          "audio.chunk",
+          "audio.chunk",
+          "audio.chunk",
+          "audio.chunk",
+          "audio.chunk",
+          "audio.chunk",
+          "audio.chunk",
+          "audio.chunk",
+          "audio.chunk",
+          "audio.chunk",
+          "audio.chunk",
+          "audio.chunk",
+          "audio.chunk",
+          "audio.chunk",
+          "audio.chunk",
+          "audio.chunk",
+          "done"
+        ],
+        "first_audio_ms_measured": 5444.7,
+        "total_ms": 5692
+      }
+    },
+    {
+      "group": "管理端API",
+      "name": "GET /api/admin/overview 数据总览",
+      "ok": true,
+      "skipped": false,
+      "detail": "HTTP 200 keys=source,generated_at,kpis,trend,hot_questions,recent_conversations",
+      "data": null
+    },
+    {
+      "group": "管理端API",
+      "name": "GET /api/admin/knowledge 知识库总览",
+      "ok": true,
+      "skipped": false,
+      "detail": "HTTP 200 keys=source,generated_at,warning,scenic_area,binding,documents",
+      "data": null
+    },
+    {
+      "group": "管理端API",
+      "name": "GET /api/admin/avatar 形象配置",
+      "ok": true,
+      "skipped": false,
+      "detail": "HTTP 200 keys=source,generated_at,profile",
+      "data": null
+    },
+    {
+      "group": "管理端API",
+      "name": "GET /api/admin/avatar/public 形象配置只读别名",
+      "ok": true,
+      "skipped": false,
+      "detail": "HTTP 200 keys=name,skin_id,model_url,preview_url,voice_id,voice_speed",
+      "data": null
+    },
+    {
+      "group": "管理端API",
+      "name": "GET /api/admin/sentiment 游客感受度",
+      "ok": true,
+      "skipped": false,
+      "detail": "HTTP 200 keys=source,generated_at,period,sample_size,estimated,summary",
+      "data": null
+    },
+    {
+      "group": "管理端API",
+      "name": "GET /api/admin/dashboard 数据大屏",
+      "ok": true,
+      "skipped": false,
+      "detail": "HTTP 200 keys=source,generated_at,kpis,hourly,hot_questions,recent_conversations",
+      "data": null
+    },
+    {
+      "group": "管理端API",
+      "name": "GET /api/admin/conversations 对话记录",
+      "ok": true,
+      "skipped": false,
+      "detail": "HTTP 200 keys=source,generated_at,total,items",
+      "data": null
+    },
+    {
+      "group": "管理端API",
+      "name": "GET /api/admin/routes/analytics 路线效果分析",
+      "ok": true,
+      "skipped": false,
+      "detail": "HTTP 200 keys=source,generated_at,summary,interests",
+      "data": null
+    },
+    {
+      "group": "管理端API",
+      "name": "POST /api/admin/knowledge/retrieve 检索",
+      "ok": true,
+      "skipped": false,
+      "detail": "source=dify 命中=3 首条score=0.9271496947187489",
+      "data": {
+        "source": "dify",
+        "query": "灵山大佛有多高",
+        "items": [
+          {
+            "content": "灵山大佛高度口径\n- 通高（不含台基）：88 米，其中佛体 79 米、莲花瓣 9 米。\n- 含台基总高：101.5 米。\n- 回答“总高度”时，应主动说明是否包含台基，避免把 88 米与 101.5 米混用。",
+            "score": 0.9271496947187489,
+            "source": "灵山胜境运营信息补充.md"
+          },
+          {
+            "content": "核心景点特色详解：佛教艺术的殿堂\n灵山大佛：世界最高露天青铜释迦牟尼立像\n| 项目 | 详细信息 |\n| --- | --- |\n| 基本数据 | 通高88米（佛体79米，莲花瓣9米），总高101.5米，总用铜量725吨，佛体由1560块6-8毫米厚的铜壁板构成，焊缝总长度逾35公里，相当于一个半足球场大小的铜壁板面积 |\n| 建造工艺 | 采用现代高科技与传统工艺相结合的方式，历经3年工期（1994-1997年），经过钢筋混凝土结构浇制、钢支架安装、铜片拼装焊接、整体抛光着色等阶段 |\n| 佛教意义 | 右手施无畏印（除却众生痛苦），左手施与愿印（赐予众生欢乐），216级登云道暗合佛教108烦恼与108愿望，分为两段，前段108级为\"烦恼尽除\"，后段108级为\"愿望圆满\" |\n| 最佳体验 | 登顶抱佛脚，俯瞰太湖全景，感受大佛宏伟气势；在不同角度拍摄大佛，尤其是在夕阳西下时，金色阳光洒在大佛身上，佛光普照，美不胜收 |\n灵山梵宫：佛教艺术的卢浮宫\n| 项目 | 详细信息 |\n| --- | --- |\n| 建筑规模 |",
+            "score": 0.7824888192880685,
+            "source": "灵山胜境：历史、文化、景点特色与个性化游览指南.docx"
+          },
+          {
+            "content": "| 全天开放，宗教活动正常开展；钟楼定时有钟声表演，具体时间以景区广播通知为准，寺内禁止大声喧哗，需保持庄严肃穆。 | 景区历史文化根基，始建于唐贞观年间，是江南千年禅宗祖庭，承载着丰富的佛教文化与历史底蕴，是了解灵山历史的重要场所。 |\n| 灵山胜境 | LS-011 | 灵山大佛 | 祥符禅寺北侧，秦履峰南侧，矗立在景区最高处，是整个灵山胜境的核心地标，可俯瞰整个景区及太湖风光。 | 佛像高88m（主体高度79m+莲花瓣高度9m），含台基总高101.5m，耗铜量达725吨，由2000块铸铜面板拼接而成， | | | | | | |\n| 灵山胜境 | LS-012 | 佛教文化博览馆 | 灵山大佛座基内，共三层结构，每层功能不同，布局合理，是灵山博物馆的核心展区，地理位置便利，方便游客参观，与佛脚平台入口相邻。 | 总建筑面积达10000㎡，为三层框架结构，层高均超4米，空间开阔通透；一层展示五方五佛与佛教四大名山文化，二层介绍世界佛教发展史，三层为万佛殿；馆内配备智能导览屏、沉浸式投影、文物复刻展柜等现代化展陈设施。",
+            "score": 0.5145124887005352,
+            "source": "灵山胜境 景点结构化数据集.docx"
+          }
+        ]
+      }
+    },
+    {
+      "group": "管理端API",
+      "name": "检索 top_k 越界被拒",
+      "ok": true,
+      "skipped": false,
+      "detail": "HTTP 422",
+      "data": null
+    },
+    {
+      "group": "管理端API",
+      "name": "POST 上传文档（本地索引）",
+      "ok": true,
+      "skipped": false,
+      "detail": "doc_id=0aefa18762f6460c921c55f0e90b1835 provider=354278e2-0b1e-4d83-ab49-22071aad4f12 warning=None",
+      "data": {
+        "source": "dify+local-db",
+        "doc_type": "测试文档",
+        "result": {
+          "document": {
+            "id": "354278e2-0b1e-4d83-ab49-22071aad4f12",
+            "position": 4,
+            "data_source_type": "upload_file",
+            "data_source_info": {
+              "upload_file_id": "65758606-9582-4fdb-b5c0-a69b0bdbaba9"
+            },
+            "data_source_detail_dict": {
+              "upload_file": {
+                "id": "65758606-9582-4fdb-b5c0-a69b0bdbaba9",
+                "name": "fs-upload-09822c91e3.md",
+                "size": 67,
+                "extension": "md",
+                "mime_type": "text/markdown",
+                "created_by": "bbed98f6-d260-4717-a1a5-810d131b2641",
+                "created_at": 1796995679.104671
+              }
+            },
+            "dataset_process_rule_id": "ab756457-4297-4066-831f-b8b3e059cca9",
+            "name": "fs-upload-09822c91e3.md",
+            "created_from": "api",
+            "created_by": "bbed98f6-d260-4717-a1a5-810d131b2641",
+            "created_at": 1796995679,
+            "tokens": null,
+            "indexing_status": "waiting",
+            "error": null,
+            "enabled": true,
+            "disabled_at": null,
+            "disabled_by": null,
+            "archived": false,
+            "display_status": "queuing",
+            "word_count": null,
+            "hit_count": 0,
+            "doc_form": "text_model",
+            "doc_metadata": [],
+            "summary_index_status": null,
+            "need_summary": false
+          },
+          "batch": "20261211132759745687"
+        },
+        "provider_doc_id": "354278e2-0b1e-4d83-ab49-22071aad4f12",
+        "document": {
+          "id": "0aefa18762f6460c921c55f0e90b1835",
+          "filename": "fs-upload-09822c91e3.md",
+          "doc_type": "测试文档",
+          "status": "dify_submitted",
+          "chunk_count": 1,
+          "updated_at": "2026-12-11T13:27:59+00:00",
+          "provider_doc_id": "354278e2-0b1e-4d83-ab49-22071aad4f12",
+          "error_message": null
+        },
+        "warning": null,
+        "message": "文档已提交 Dify 解析与索引。"
+      }
+    },
+    {
+      "group": "管理端API",
+      "name": "上传文档出现在知识库列表",
+      "ok": true,
+      "skipped": false,
+      "detail": "文档数=4",
+      "data": null
+    },
+    {
+      "group": "管理端API",
+      "name": "DELETE 删除测试文档",
+      "ok": true,
+      "skipped": false,
+      "detail": "HTTP 200",
+      "data": {
+        "source": "local-db",
+        "deleted": "0aefa18762f6460c921c55f0e90b1835",
+        "provider_doc_id": "354278e2-0b1e-4d83-ab49-22071aad4f12"
+      }
+    },
+    {
+      "group": "管理端API",
+      "name": "删除后文档不再出现在列表",
+      "ok": true,
+      "skipped": false,
+      "detail": "文档数=3",
+      "data": null
+    },
+    {
+      "group": "管理端API",
+      "name": "POST 新增 FAQ",
+      "ok": true,
+      "skipped": false,
+      "detail": "faq_id=21",
+      "data": {
+        "source": "local-db",
+        "faq": {
+          "id": "21",
+          "question": "全栈测试问题-364e65",
+          "answer": "这是全栈测试写入的临时答案。",
+          "category": "测试",
+          "priority": 1,
+          "enabled": true,
+          "hits": 0,
+          "updated_at": "2026-12-11T13:28:00+00:00"
+        }
+      }
+    },
+    {
+      "group": "管理端API",
+      "name": "PUT 更新 FAQ",
+      "ok": true,
+      "skipped": false,
+      "detail": "HTTP 200",
+      "data": {
+        "source": "local-db",
+        "faq": {
+          "id": "21",
+          "question": "全栈测试问题-364e65",
+          "answer": "这是全栈测试更新后的答案。",
+          "category": "测试",
+          "priority": 2,
+          "enabled": true,
+          "hits": 0,
+          "updated_at": "2026-12-11T13:28:00+00:00"
+        }
+      }
+    },
+    {
+      "group": "管理端API",
+      "name": "DELETE 删除 FAQ",
+      "ok": true,
+      "skipped": false,
+      "detail": "HTTP 200",
+      "data": {
+        "source": "local-db",
+        "deleted": "21"
+      }
+    },
+    {
+      "group": "管理端API",
+      "name": "PUT 形象配置（写回原值）",
+      "ok": true,
+      "skipped": false,
+      "detail": "HTTP 200 skin=deepfish",
+      "data": {
+        "source": "local-db",
+        "message": "形象配置已持久化；游客端将读取已发布配置。",
+        "profile": {
+          "name": "灵山小向导",
+          "skin_id": "deepfish",
+          "model_url": "/live2d-models/deepfish/deepfish.model3.json",
+          "preview_url": null,
+          "voice_id": "Cherry",
+          "voice_speed": 1.0,
+          "speech_style": "story",
+          "ui_theme": "zen_cyan",
+          "license_note": "DeepFish 大肥鱼 · 神宫凉子 · CC BY-NC-SA 4.0；仅课程演示，不可二次分发",
+          "published": true,
+          "updated_at": "2026-12-11T13:28:00+00:00"
+        }
+      }
+    },
+    {
+      "group": "管理端内容",
+      "name": "overview KPI 均为数值",
+      "ok": true,
+      "skipped": false,
+      "detail": "kpis=4 值=[44, 61, 3.5, 5172]",
+      "data": null
+    },
+    {
+      "group": "管理端内容",
+      "name": "overview 热门问题 非空",
+      "ok": true,
+      "skipped": false,
+      "detail": "n=5",
+      "data": null
+    },
+    {
+      "group": "管理端内容",
+      "name": "overview 最近对话 非空",
+      "ok": true,
+      "skipped": false,
+      "detail": "n=8",
+      "data": null
+    },
+    {
+      "group": "管理端内容",
+      "name": "overview 服务趋势 非空",
+      "ok": true,
+      "skipped": false,
+      "detail": "n=7",
+      "data": null
+    },
+    {
+      "group": "管理端内容",
+      "name": "knowledge 文档字段完整",
+      "ok": true,
+      "skipped": false,
+      "detail": "docs=3 ['灵山胜境 景点结构化数据集.docx', '灵山胜境运营信息补充.md', '灵山胜境：历史、文化、景点特色与个性化游览指南.docx']",
+      "data": null
+    },
+    {
+      "group": "管理端内容",
+      "name": "knowledge FAQ 含命中数",
+      "ok": true,
+      "skipped": false,
+      "detail": "faqs=7",
+      "data": null
+    },
+    {
+      "group": "管理端内容",
+      "name": "knowledge 绑定 Dify 非本地模式",
+      "ok": true,
+      "skipped": false,
+      "detail": "source=dify+local-db configured=True local_mode=False",
+      "data": null
+    },
+    {
+      "group": "管理端内容",
+      "name": "knowledge 无降级告警",
+      "ok": true,
+      "skipped": false,
+      "detail": "warning=None",
+      "data": null
+    },
+    {
+      "group": "管理端内容",
+      "name": "avatar 已发布且公开与内部一致",
+      "ok": true,
+      "skipped": false,
+      "detail": "公开=deepfish/Cherry 内部=deepfish/Cherry",
+      "data": null
+    },
+    {
+      "group": "管理端内容",
+      "name": "avatar 含许可说明",
+      "ok": true,
+      "skipped": false,
+      "detail": "license_note 长度=50",
+      "data": null
+    },
+    {
+      "group": "管理端内容",
+      "name": "sentiment 样本量为正",
+      "ok": true,
+      "skipped": false,
+      "detail": "sample_size=715 区间=2026-12-05 至 2026-12-11",
+      "data": null
+    },
+    {
+      "group": "管理端内容",
+      "name": "dashboard 小时分布非空",
+      "ok": true,
+      "skipped": false,
+      "detail": "n=4",
+      "data": null
+    },
+    {
+      "group": "管理端内容",
+      "name": "dashboard KPI 非空",
+      "ok": true,
+      "skipped": false,
+      "detail": "n=4",
+      "data": null
+    },
+    {
+      "group": "管理端内容",
+      "name": "conversations total 与条目自洽",
+      "ok": true,
+      "skipped": false,
+      "detail": "total=100 items=100",
+      "data": null
+    },
+    {
+      "group": "管理端内容",
+      "name": "routes analytics 汇总非空",
+      "ok": true,
+      "skipped": false,
+      "detail": "summary={'generated': 8, 'adopted': 7, 'completed': 0, 'average_rating': None}",
+      "data": null
+    },
+    {
+      "group": "管理端内容",
+      "name": "tourism meta 有批次与时间区间",
+      "ok": true,
+      "skipped": false,
+      "detail": "batch=e4b395c3b917e7fb 区间=2025-01-01~2025-12-31",
+      "data": null
+    },
+    {
+      "group": "管理端内容",
+      "name": "tourism overview 记录数为正",
+      "ok": true,
+      "skipped": false,
+      "detail": "记录=140447 游客=50000",
+      "data": null
+    },
+    {
+      "group": "管理端内容",
+      "name": "检索命中含事实内容",
+      "ok": true,
+      "skipped": false,
+      "detail": "source=dify 命中=3 首条score=0.9271496947187489",
+      "data": null
+    },
+    {
+      "group": "游客分析",
+      "name": "GET /meta",
+      "ok": true,
+      "skipped": false,
+      "detail": "HTTP 200 source=tourism_sample_db is_sample=True",
+      "data": null
+    },
+    {
+      "group": "游客分析",
+      "name": "GET /overview",
+      "ok": true,
+      "skipped": false,
+      "detail": "HTTP 200 source=tourism_sample_db is_sample=True",
+      "data": null
+    },
+    {
+      "group": "游客分析",
+      "name": "GET /trends",
+      "ok": true,
+      "skipped": false,
+      "detail": "HTTP 200 source=tourism_sample_db is_sample=True",
+      "data": null
+    },
+    {
+      "group": "游客分析",
+      "name": "GET /attractions",
+      "ok": true,
+      "skipped": false,
+      "detail": "HTTP 200 source=tourism_sample_db is_sample=True",
+      "data": null
+    },
+    {
+      "group": "游客分析",
+      "name": "GET /spending",
+      "ok": true,
+      "skipped": false,
+      "detail": "HTTP 200 source=tourism_sample_db is_sample=True",
+      "data": null
+    },
+    {
+      "group": "游客分析",
+      "name": "GET /profiles",
+      "ok": true,
+      "skipped": false,
+      "detail": "HTTP 200 source=tourism_sample_db is_sample=True",
+      "data": null
+    },
+    {
+      "group": "游客分析",
+      "name": "GET /quality",
+      "ok": true,
+      "skipped": false,
+      "detail": "HTTP 200 source=tourism_sample_db is_sample=True",
+      "data": null
+    },
+    {
+      "group": "游客分析",
+      "name": "GET /route-candidates",
+      "ok": true,
+      "skipped": false,
+      "detail": "HTTP 200 source=tourism_sample_db is_sample=True",
+      "data": null
+    },
+    {
+      "group": "游客分析",
+      "name": "游客数据口径与文档一致",
+      "ok": true,
+      "skipped": false,
+      "detail": "记录=140447 游客=50000 区间=2025-01-01~2025-12-31 满意度=3.72 次均消费=692.89",
+      "data": {
+        "source": "tourism_sample_db",
+        "is_sample": true,
+        "data_basis": "historical_sample",
+        "generated_at": "2026-12-11T13:28:08+00:00",
+        "data_period": "2025-01-01~2025-12-31",
+        "batch_id": "e4b395c3b917e7fb",
+        "raw_row_count": 140447,
+        "fact_row_count": 140447,
+        "record_count": 140447,
+        "tourist_count": 50000,
+        "sample_sufficient": true,
+        "warning": null,
+        "avg_satisfaction": 3.72,
+        "avg_total_cost": 692.89,
+        "avg_stay_duration": 4.23,
+        "free_ticket_rate": 0.3526,
+        "low_satisfaction_rate": 0.4513
+      }
+    },
+    {
+      "group": "OpenAI兼容",
+      "name": "POST /v1/chat/completions 非流式",
+      "ok": true,
+      "skipped": false,
+      "detail": "model=scenic-guide 内容=灵山大佛通高88米，其中佛体79米、莲花瓣9米；如果包含台基 tokens={'prompt_tokens': 0, 'completion_tokens': 0, 'total_tokens': 0}",
+      "data": {
+        "id": "chatcmpl-9903aedf9e444269a836e65d79e6a778",
+        "object": "chat.completion",
+        "created": 1796995688,
+        "model": "scenic-guide",
+        "choices": [
+          {
+            "index": 0,
+            "message": {
+              "role": "assistant",
+              "content": "灵山大佛通高88米，其中佛体79米、莲花瓣9米；如果包含台基，总高为101.5米。您想了解的是哪一个高度呢？"
+            },
+            "finish_reason": "stop"
+          }
+        ],
+        "usage": {
+          "prompt_tokens": 0,
+          "completion_tokens": 0,
+          "total_tokens": 0
+        }
+      }
+    },
+    {
+      "group": "OpenAI兼容",
+      "name": "POST /v1/chat/completions 流式",
+      "ok": true,
+      "skipped": false,
+      "detail": "分片=18 [DONE]=True 文本='灵山大佛通高是 88 米，其中佛体 79 米、莲花瓣 9 米'",
+      "data": null
+    },
+    {
+      "group": "WebSocket",
+      "name": "/ws/session 文本轮次事件完整",
+      "ok": true,
+      "skipped": false,
+      "detail": "事件=['session.ready', 'turn.started', 'assistant.text.delta', 'assistant.text.delta', 'assistant.text.delta', 'assistant.text.delta'] 文本长度=66",
+      "data": [
+        "session.ready",
+        "turn.started",
+        "assistant.text.delta",
+        "assistant.text.delta",
+        "assistant.text.delta",
+        "assistant.text.delta",
+        "assistant.text.delta",
+        "assistant.text.delta",
+        "assistant.text.delta",
+        "assistant.text.delta",
+        "assistant.text.delta",
+        "assistant.text.delta",
+        "assistant.text.delta",
+        "assistant.text.delta",
+        "assistant.text.delta",
+        "assistant.text.delta",
+        "assistant.text.delta",
+        "assistant.text.delta",
+        "turn.done"
+      ]
+    },
+    {
+      "group": "WebSocket",
+      "name": "/ws/session 手动打断取消",
+      "ok": true,
+      "skipped": false,
+      "detail": "事件=['session.ready', 'turn.started', 'turn.cancelled']",
+      "data": [
+        "session.ready",
+        "turn.started",
+        "turn.cancelled"
+      ]
+    },
+    {
+      "group": "数字人E2E",
+      "name": "数字人 WebSocket 文本+音频",
+      "ok": true,
+      "skipped": false,
+      "detail": "returncode=0 文本=True 音频=True",
+      "data": "recv group-update\nrecv full-text\nrecv set-model-and-conf\nrecv group-update\nrecv control\nrecv control\nrecv full-text Thinking...\nrecv audio 1 bytes=185916\n"
+    },
+    {
+      "group": "前端",
+      "name": "http://127.0.0.1:12393 数字人页面 可访问",
+      "ok": true,
+      "skipped": false,
+      "detail": "HTTP 200 长度=331",
+      "data": null
+    },
+    {
+      "group": "前端",
+      "name": "http://127.0.0.1:5174 管理后台 可访问",
+      "ok": true,
+      "skipped": false,
+      "detail": "HTTP 200 长度=369",
+      "data": null
+    },
+    {
+      "group": "前端",
+      "name": "数字人前端静态资源全部 200",
+      "ok": true,
+      "skipped": false,
+      "detail": "资源=2 异常=无",
+      "data": [
+        "./assets/main-nu7uwxNJ.js?v=2",
+        "./assets/main-QEkl09-0.css"
+      ]
+    },
+    {
+      "group": "前端",
+      "name": "管理后台静态资源全部 200",
+      "ok": true,
+      "skipped": false,
+      "detail": "资源=2 异常=无",
+      "data": [
+        "/@vite/client",
+        "/src/main.ts"
+      ]
+    },
+    {
+      "group": "前端构建",
+      "name": "跳过前端构建",
+      "ok": true,
+      "skipped": false,
+      "detail": "--skip-build",
+      "data": null
+    },
+    {
+      "group": "回归与幂等",
+      "name": "后端 pytest 全量",
+      "ok": true,
+      "skipped": false,
+      "detail": "27 passed, 1 warning in 2.73s",
+      "data": null
+    },
+    {
+      "group": "回归与幂等",
+      "name": "重复 turn_id 幂等（不产生重复行）",
+      "ok": true,
+      "skipped": false,
+      "detail": "提交2次后行数=1",
+      "data": null
+    }
+  ]
+}

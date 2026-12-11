@@ -11,10 +11,16 @@ from typing import Callable
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 
+from app.services.auth import require_admin
 from app.services.tourism import TourismFilters, tourism_store
 
 
-router = APIRouter(prefix="/admin/tourism", tags=["tourism"])
+# 游客运营分析同属管理端，必须携带管理员令牌。
+router = APIRouter(
+    prefix="/admin/tourism",
+    tags=["tourism"],
+    dependencies=[Depends(require_admin)],
+)
 
 
 def tourism_filters(

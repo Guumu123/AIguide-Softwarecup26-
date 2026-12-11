@@ -38,16 +38,81 @@ API = "http://127.0.0.1:8000"
 AVATAR = "http://127.0.0.1:12393"
 ADMIN = "http://127.0.0.1:5174"
 WS = "ws://127.0.0.1:8000/ws/session"
+GUIDE_DB = ROOT / "scenic-guide" / "var" / "guide.db"
+TEMP_ADMIN_USER = "selftest"
+TEMP_ADMIN_PASSWORD = "selftest12345"
 
 results: list[dict[str, Any]] = []
 _client = httpx.Client(timeout=60.0)
+_admin_token: str | None = None
+_admin_reason = "未登录"
 
 
-def record(group: str, name: str, ok: bool, detail: str = "", data: Any = None) -> bool:
-    results.append({"group": group, "name": name, "ok": bool(ok), "detail": detail, "data": data})
-    flag = "PASS" if ok else "FAIL"
+def record(group: str, name: str, ok: bool, detail: str = "", data: Any = None, skip: bool = False) -> bool:
+    results.append({"group": group, "name": name, "ok": bool(ok), "skipped": bool(skip),
+                    "detail": detail, "data": data})
+    flag = "SKIP" if skip else ("PASS" if ok else "FAIL")
     print("[%s] %-10s %-38s %s" % (flag, group, name, detail[:90]))
     return bool(ok)
+
+
+def admin_login() -> str | None:
+    """取得管理员令牌。
+
+    优先使用环境变量 SCENIC_ADMIN_USER / SCENIC_ADMIN_PASSWORD；
+    没有可用账号时创建一个临时自检账号，检查结束后删除，保证不占用
+    桌面应用首次初始化时用的管理员账号。
+    """
+    global _admin_token, _admin_reason
+    user = os.getenv("SCENIC_ADMIN_USER")
+    password = os.getenv("SCENIC_ADMIN_PASSWORD")
+    if user and password:
+        try:
+            r = _client.post(f"{API}/api/admin/login", json={"username": user, "password": password})
+        except Exception as exc:
+            _admin_reason = "环境变量账号登录异常：%r" % (exc,)
+            return None
+        if r.status_code == 200:
+            _admin_token = r.json()["token"]
+            _admin_reason = "使用环境变量账号 %s" % user
+            return _admin_token
+        _admin_reason = "环境变量账号登录失败：HTTP %s" % r.status_code
+        return None
+    try:
+        status = _client.get(f"{API}/api/admin/auth/status").json()
+    except Exception as exc:
+        _admin_reason = "读取鉴权状态失败：%r" % (exc,)
+        return None
+    if status.get("initialized"):
+        _admin_reason = "已存在管理员账号，请设置 SCENIC_ADMIN_USER/SCENIC_ADMIN_PASSWORD 后重跑管理端检查"
+        return None
+    try:
+        created = _client.post(f"{API}/api/admin/auth/init",
+                               json={"username": TEMP_ADMIN_USER, "password": TEMP_ADMIN_PASSWORD})
+        if created.status_code != 200:
+            _admin_reason = "创建临时管理员失败：HTTP %s" % created.status_code
+            return None
+        logged = _client.post(f"{API}/api/admin/login",
+                              json={"username": TEMP_ADMIN_USER, "password": TEMP_ADMIN_PASSWORD})
+        _admin_token = logged.json()["token"]
+        _admin_reason = "使用临时自检账号 %s（结束后删除）" % TEMP_ADMIN_USER
+    except Exception as exc:
+        _admin_reason = "登录异常：%r" % (exc,)
+        return None
+    return _admin_token
+
+
+def remove_temp_admin() -> None:
+    """删除自检期间创建的临时管理员及其会话，还原首次初始化状态。"""
+    try:
+        con = sqlite3.connect(GUIDE_DB)
+        con.execute("DELETE FROM admin_session WHERE admin_id IN (SELECT id FROM admin_user WHERE username = ?)",
+                    (TEMP_ADMIN_USER,))
+        con.execute("DELETE FROM admin_user WHERE username = ?", (TEMP_ADMIN_USER,))
+        con.commit()
+        con.close()
+    except Exception as exc:
+        print("清理临时管理员失败：%r" % (exc,))
 
 
 def uid(prefix: str) -> str:
@@ -76,7 +141,7 @@ def test_infra() -> None:
                    h.get("local_turns"), h.get("local_documents")), h)
     except Exception as exc:
         record(g, "GET /api/health", False, repr(exc))
-    for name, path, expect in (("guide.db", "scenic-guide/var/guide.db", 7),
+    for name, path, expect in (("guide.db", "scenic-guide/var/guide.db", 10),
                                 ("tourism-analysis.db", "scenic-guide/var/tourism-analysis.db", 11)):
         p = ROOT / path
         try:
@@ -86,6 +151,11 @@ def test_infra() -> None:
             con.close()
             record(g, f"数据库 {name} 可读", len(tables) == expect,
                    "%d 张业务表（期望 %d）" % (len(tables), expect), tables)
+            if name == "guide.db":
+                admin_tables = {"admin_user", "admin_session", "admin_audit_log"}
+                record(g, "guide.db 含管理端账号/会话/审计三表",
+                       admin_tables.issubset(set(tables)),
+                       "缺少=%s" % (sorted(admin_tables - set(tables)) or "无"), sorted(tables))
         except Exception as exc:
             record(g, f"数据库 {name} 可读", False, repr(exc))
 
@@ -229,6 +299,9 @@ def test_voice() -> None:
 # ------------------------------------------------------------- 4 管理端 API
 def test_admin_api() -> None:
     g = "管理端API"
+    if not _admin_token:
+        record(g, "管理端接口需要管理员令牌", True, _admin_reason, None, skip=True)
+        return
     for path, label in (("/api/admin/overview", "数据总览"),
                          ("/api/admin/knowledge", "知识库总览"),
                          ("/api/admin/avatar", "形象配置"),
@@ -342,6 +415,9 @@ def _nonempty(v: Any) -> bool:
 
 
 def test_admin_content() -> None:
+    if not _admin_token:
+        record("管理端内容", "管理端接口需要管理员令牌", True, _admin_reason, None, skip=True)
+        return
     """校验管理端只读接口返回的业务内容，避免仅凭 HTTP 200 判定通过。"""
     g = "管理端内容"
     try:
@@ -434,6 +510,9 @@ TOURISM = ["/api/admin/tourism/meta", "/api/admin/tourism/overview", "/api/admin
 
 def test_tourism() -> None:
     g = "游客分析"
+    if not _admin_token:
+        record(g, "游客分析接口需要管理员令牌", True, _admin_reason, None, skip=True)
+        return
     for path in TOURISM:
         try:
             r = _client.get(f"{API}{path}", params={"date_from": "2025-01-01", "date_to": "2025-12-31"})
@@ -668,6 +747,9 @@ def main() -> int:
     args = ap.parse_args()
 
     started = time.time()
+    token = admin_login()
+    if token:
+        _client.headers["Authorization"] = "Bearer %s" % token
     stages = [
         ("基础设施", test_infra),
         ("游客端API", test_guest_api),
@@ -689,22 +771,28 @@ def main() -> int:
         except Exception as exc:
             record(label, "阶段执行异常", False, repr(exc))
 
+    remove_temp_admin()
+    _client.headers.pop("Authorization", None)
+
     total = len(results)
-    passed = sum(1 for r in results if r["ok"])
-    failed = total - passed
+    passed = sum(1 for r in results if r["ok"] and not r.get("skipped"))
+    failed = sum(1 for r in results if not r["ok"])
+    skipped = sum(1 for r in results if r.get("skipped"))
     print("\n" + "=" * 78)
-    print("全栈测试完成：%d 项，通过 %d，失败 %d，用时 %.1fs" % (
-        total, passed, failed, time.time() - started))
+    print("全栈测试完成：%d 项，通过 %d，失败 %d，跳过 %d，用时 %.1fs" % (
+        total, passed, failed, skipped, time.time() - started))
     for r in results:
         if not r["ok"]:
             print("  FAIL  [%s] %s :: %s" % (r["group"], r["name"], r["detail"]))
+        elif r.get("skipped"):
+            print("  SKIP  [%s] %s :: %s" % (r["group"], r["name"], r["detail"]))
     REPORT_DIR.mkdir(parents=True, exist_ok=True)
     stamp = datetime.now().strftime("%Y%m%d-%H%M%S")
     out = REPORT_DIR / ("fullstack-test-%s.json" % stamp)
     out.write_text(json.dumps({
         "generated_at": datetime.now(timezone.utc).isoformat(),
         "duration_sec": round(time.time() - started, 1),
-        "summary": {"total": total, "passed": passed, "failed": failed},
+        "summary": {"total": total, "passed": passed, "failed": failed, "skipped": skipped},
         "results": results,
     }, ensure_ascii=False, indent=2), encoding="utf-8")
     print("报告：%s" % out)

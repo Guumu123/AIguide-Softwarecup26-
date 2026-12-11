@@ -1,7 +1,7 @@
 """景区向导的本地 SQLite 持久化层。
 
-负责形象配置、会话轮次、路线推荐、知识文档/分块和 FAQ 的建表与读写，
-同时提供后台所需的 KPI、感受度、数据大屏和路线效果聚合查询。
+负责形象配置、会话轮次、路线推荐、知识文档/分块、FAQ 以及管理端账号、
+会话与审计的建表与读写，同时提供后台所需的 KPI、感受度、数据大屏和路线效果聚合查询。
 PostgreSQL DDL 只是目标生产结构，当前运行库仍以 SQLite 为准。
 """
 
@@ -261,7 +261,7 @@ class Store:
         return self._conn
 
     def _init(self) -> None:
-        """初始化当前运行库的七张业务表、索引和默认形象配置。"""
+        """初始化当前运行库的业务表、索引和默认形象配置。"""
         with self._lock:
             connection = self._connect()
             connection.executescript(
@@ -358,6 +358,34 @@ class Store:
                     UNIQUE (scenic_area, question)
                 );
 
+                CREATE TABLE IF NOT EXISTS admin_user (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    username TEXT NOT NULL UNIQUE,
+                    password_hash TEXT NOT NULL,
+                    salt TEXT NOT NULL,
+                    role TEXT NOT NULL DEFAULT 'admin',
+                    created_at TEXT NOT NULL,
+                    last_login_at TEXT
+                );
+
+                CREATE TABLE IF NOT EXISTS admin_session (
+                    token_hash TEXT PRIMARY KEY,
+                    admin_id INTEGER NOT NULL,
+                    created_at TEXT NOT NULL,
+                    expires_at TEXT NOT NULL,
+                    revoked INTEGER NOT NULL DEFAULT 0
+                );
+
+                CREATE TABLE IF NOT EXISTS admin_audit_log (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    admin_id INTEGER,
+                    username TEXT,
+                    action TEXT NOT NULL,
+                    target TEXT,
+                    detail TEXT,
+                    created_at TEXT NOT NULL
+                );
+
                 CREATE INDEX IF NOT EXISTS conversation_turn_created_idx
                     ON conversation_turn(created_at);
                 CREATE INDEX IF NOT EXISTS knowledge_chunk_document_idx
@@ -375,6 +403,9 @@ class Store:
         with self._lock:
             connection = self._connect()
             for table in (
+                "admin_session",
+                "admin_user",
+                "admin_audit_log",
                 "knowledge_chunk",
                 "knowledge_document",
                 "faq",
@@ -1266,6 +1297,117 @@ class Store:
             cursor = connection.execute("DELETE FROM faq WHERE id = ?", (int(faq_id),))
             connection.commit()
         return cursor.rowcount > 0
+
+    # ---------- 管理端账号、会话与审计 ----------
+
+    def admin_count(self) -> int:
+        with self._lock:
+            connection = self._connect()
+            row = connection.execute("SELECT COUNT(*) AS total FROM admin_user").fetchone()
+        return int(row["total"])
+
+    def create_admin(
+        self,
+        *,
+        username: str,
+        password_hash: str,
+        salt: str,
+        role: str = "admin",
+    ) -> dict[str, Any]:
+        with self._lock:
+            connection = self._connect()
+            cursor = connection.execute(
+                """
+                INSERT INTO admin_user (username, password_hash, salt, role, created_at)
+                VALUES (?, ?, ?, ?, ?)
+                """,
+                (username, password_hash, salt, role, _iso()),
+            )
+            connection.commit()
+            admin_id = int(cursor.lastrowid)
+        return self.get_admin_by_id(admin_id) or {}
+
+    def get_admin(self, username: str) -> dict[str, Any] | None:
+        with self._lock:
+            connection = self._connect()
+            row = connection.execute(
+                "SELECT * FROM admin_user WHERE username = ?", (username,)
+            ).fetchone()
+        return dict(row) if row else None
+
+    def get_admin_by_id(self, admin_id: int) -> dict[str, Any] | None:
+        with self._lock:
+            connection = self._connect()
+            row = connection.execute(
+                "SELECT * FROM admin_user WHERE id = ?", (int(admin_id),)
+            ).fetchone()
+        return dict(row) if row else None
+
+    def touch_admin_login(self, admin_id: int) -> None:
+        with self._lock:
+            connection = self._connect()
+            connection.execute(
+                "UPDATE admin_user SET last_login_at = ? WHERE id = ?",
+                (_iso(), int(admin_id)),
+            )
+            connection.commit()
+
+    def create_session(self, *, token_hash: str, admin_id: int, expires_at: str) -> None:
+        with self._lock:
+            connection = self._connect()
+            connection.execute(
+                """
+                INSERT INTO admin_session (token_hash, admin_id, created_at, expires_at, revoked)
+                VALUES (?, ?, ?, ?, 0)
+                """,
+                (token_hash, int(admin_id), _iso(), expires_at),
+            )
+            connection.commit()
+
+    def get_session(self, token_hash: str) -> dict[str, Any] | None:
+        with self._lock:
+            connection = self._connect()
+            row = connection.execute(
+                "SELECT * FROM admin_session WHERE token_hash = ?", (token_hash,)
+            ).fetchone()
+        return dict(row) if row else None
+
+    def revoke_session(self, token_hash: str) -> bool:
+        with self._lock:
+            connection = self._connect()
+            cursor = connection.execute(
+                "UPDATE admin_session SET revoked = 1 WHERE token_hash = ?", (token_hash,)
+            )
+            connection.commit()
+        return cursor.rowcount > 0
+
+    def record_audit(
+        self,
+        *,
+        admin_id: int | None,
+        username: str | None,
+        action: str,
+        target: str | None = None,
+        detail: str | None = None,
+    ) -> None:
+        with self._lock:
+            connection = self._connect()
+            connection.execute(
+                """
+                INSERT INTO admin_audit_log (admin_id, username, action, target, detail, created_at)
+                VALUES (?, ?, ?, ?, ?, ?)
+                """,
+                (admin_id, username, action, target, detail, _iso()),
+            )
+            connection.commit()
+
+    def list_audit(self, limit: int = 50) -> list[dict[str, Any]]:
+        with self._lock:
+            connection = self._connect()
+            rows = connection.execute(
+                "SELECT * FROM admin_audit_log ORDER BY id DESC LIMIT ?", (int(limit),)
+            ).fetchall()
+        return [dict(row) for row in rows]
 
     def close(self) -> None:
         with self._lock:

@@ -9,16 +9,22 @@ from __future__ import annotations
 from datetime import datetime, timedelta, timezone
 
 import httpx
-from fastapi import APIRouter, File, Form, HTTPException, UploadFile
+from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile
 
 from app.config import settings
 from app.models.admin import AvatarUpdate, FaqUpsert, RetrieveRequest
+from app.services.auth import require_admin
 from app.services.dify import DifyNotConfigured, dify
 from app.services.retrieval import retrieve
 from app.services.store import store
 
 
-router = APIRouter(prefix="/admin", tags=["admin"])
+# 管理端所有接口都必须携带管理员令牌，游客侧接口不受影响。
+router = APIRouter(
+    prefix="/admin",
+    tags=["admin"],
+    dependencies=[Depends(require_admin)],
+)
 
 
 def _now() -> str:

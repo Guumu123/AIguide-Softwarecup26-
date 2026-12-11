@@ -41,7 +41,10 @@ class Settings:
     )
     redis_url: str = os.getenv("REDIS_URL", "redis://localhost:6379/0")
     allowed_origins: tuple[str, ...] = _csv(
-        os.getenv("ALLOWED_ORIGINS", "http://localhost:5173,http://localhost:5174")
+        os.getenv(
+            "ALLOWED_ORIGINS",
+            "http://localhost:5173,http://localhost:5174,app://scenic",
+        )
     )
 
     dashscope_api_key: str = os.getenv("DASHSCOPE_API_KEY", "")
