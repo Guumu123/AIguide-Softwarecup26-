@@ -2,7 +2,7 @@
   <div class="login-shell">
     <section class="login-card">
       <p class="eyebrow">SCENIC GUIDE · ADMIN CONSOLE</p>
-      <h1>景区向导管理台</h1>
+      <h1>景区导览数字人后台</h1>
       <p class="login-desc">
         本机管理员专属的运营看板。{{ needsInit ? "首次运行，请先创建管理员账号。" : "请使用管理员账号登录。" }}
       </p>

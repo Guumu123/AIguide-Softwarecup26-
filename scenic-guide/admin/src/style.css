@@ -600,8 +600,8 @@ nav small {
   justify-content: space-between;
   gap: 12px;
   padding: 10px 0;
-  border-bottom: 1px solid rgba(148, 211, 200, 0.12);
-  color: #9fd7d1;
+  border-bottom: 1px solid var(--line);
+  color: #405b57;
   font-size: 12px;
 }
 
@@ -614,34 +614,25 @@ nav small {
   color: var(--ink);
 }
 
-.screen-workspace {
-  background: #051f1d;
-}
-
-.screen-workspace .workspace-head {
-  color: #eafffb;
-}
-
-.screen-workspace .workspace-head > div > p:last-child {
-  color: #82b8b0;
-}
-
+/* 数据大屏：与其余后台页面共用浅色墨绿 + 青瓷配色，深色只保留顶部横幅。 */
 .screen-view {
-  padding: 22px;
-  border: 1px solid rgba(94, 234, 212, 0.16);
-  border-radius: 22px;
-  color: #eafffb;
-  background:
-    radial-gradient(circle at 50% -20%, rgba(45, 212, 191, 0.22), transparent 35rem),
-    #061f1d;
-  box-shadow: 0 30px 100px rgba(0, 0, 0, 0.32);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
 }
 
 .screen-head {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding: 4px 4px 20px;
+  gap: 20px;
+  padding: 22px 24px;
+  border-radius: 20px;
+  color: #eafffb;
+  background:
+    radial-gradient(circle at 88% 0, rgba(94, 234, 212, 0.26), transparent 20rem),
+    #0c3c37;
+  box-shadow: 0 22px 60px rgba(12, 60, 55, 0.22);
 }
 
 .screen-eyebrow {
@@ -653,7 +644,7 @@ nav small {
 
 .screen-head h2 {
   margin: 7px 0 0;
-  font-size: clamp(26px, 3vw, 38px);
+  font-size: clamp(24px, 2.6vw, 34px);
 }
 
 .screen-head-right {
@@ -671,43 +662,43 @@ nav small {
 }
 
 .screen-kpis article {
-  padding: 18px;
-  border: 1px solid rgba(94, 234, 212, 0.14);
-  border-radius: 15px;
-  background: rgba(9, 48, 45, 0.7);
+  padding: 18px 18px 16px;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: var(--panel);
+  box-shadow: var(--shadow);
 }
 
 .screen-kpis span {
   display: block;
-  color: #8fc4bd;
+  color: var(--muted);
   font-size: 11px;
 }
 
 .screen-kpis strong {
   margin-right: 5px;
-  font-size: 34px;
+  font-size: 32px;
   letter-spacing: -0.05em;
 }
 
 .screen-kpis small {
-  color: #5eead4;
+  color: var(--teal);
   font-size: 10px;
 }
 
 .screen-grid {
-  margin-top: 10px;
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 10px;
+  gap: 14px;
 }
 
 .screen-panel {
   min-width: 0;
-  padding: 16px;
-  border: 1px solid rgba(94, 234, 212, 0.14);
-  border-radius: 16px;
-  background:
-    linear-gradient(180deg, rgba(13, 72, 67, 0.75), rgba(7, 37, 35, 0.9));
+  padding: 18px;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: var(--panel);
+  box-shadow: var(--shadow);
 }
 
 .screen-panel.wide {
@@ -718,17 +709,17 @@ nav small {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  margin-bottom: 8px;
+  margin-bottom: 10px;
 }
 
 .screen-panel h3 {
   margin: 0;
-  font-size: 14px;
+  font-size: 15px;
 }
 
 .screen-panel header span {
-  color: #6fa9a1;
-  font-size: 10px;
+  color: var(--muted);
+  font-size: 11px;
 }
 
 .screen-rank {
@@ -747,51 +738,60 @@ nav small {
 }
 
 .screen-rank span {
-  color: #5eead4;
+  width: 24px;
+  height: 24px;
+  border-radius: 8px;
+  display: grid;
+  place-content: center;
+  color: var(--teal);
+  background: var(--teal-soft);
   font-size: 11px;
+  font-weight: 800;
 }
 
 .screen-rank p {
   margin: 0;
-  color: #d5f5ef;
-  font-size: 12px;
+  color: var(--ink);
+  font-size: 13px;
 }
 
 .screen-rank strong {
-  color: #fbbf24;
+  color: #b45309;
+  font-size: 14px;
 }
 
 .live-list {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 10px;
+  gap: 12px;
 }
 
 .live-list article {
-  padding: 12px;
-  border-radius: 12px;
-  background: rgba(4, 29, 27, 0.58);
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: #f7fbfa;
 }
 
 .live-list article > div {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  color: #6fa9a1;
+  color: var(--muted);
   font-size: 10px;
 }
 
 .live-list strong {
   display: block;
   margin-top: 9px;
-  color: #eafffb;
-  font-size: 12px;
+  color: var(--ink);
+  font-size: 13px;
   line-height: 1.6;
 }
 
 .live-list p {
   margin: 5px 0 0;
-  color: #8fc4bd;
+  color: #405b57;
   font-size: 11px;
   line-height: 1.7;
 }

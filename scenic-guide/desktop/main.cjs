@@ -1,5 +1,5 @@
 /**
- * 景区向导管理台 · Electron 主进程
+ * 景区导览数字人后台 · Electron 主进程
  *
  * 职责：
  *   1. 用自定义 app:// 协议加载管理后台构建产物，避免以网址形式对外暴露；
@@ -342,7 +342,7 @@ function createWindow() {
     minHeight: 720,
     show: false,
     backgroundColor: '#f5f7fa',
-    title: '景区向导管理台',
+    title: '景区导览数字人后台',
     icon: path.join(ROOT, 'demo-launcher', 'digital-human.ico'),
     webPreferences: {
       preload: path.join(__dirname, 'preload.cjs'),

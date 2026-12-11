@@ -16,19 +16,19 @@ const hourlyOption = computed<EChartsOption>(() => ({
   legend: {
     top: 0,
     right: 10,
-    textStyle: { color: "#9fd7d1" }
+    textStyle: { color: "#5d6b76" }
   },
   grid: { left: 46, right: 28, top: 42, bottom: 28 },
   xAxis: {
     type: "category",
     data: data.value?.hourly.map((item) => item.hour) || [],
-    axisLine: { lineStyle: { color: "#2a6661" } },
-    axisLabel: { color: "#9fd7d1" }
+    axisLine: { lineStyle: { color: "#d5e7e2" } },
+    axisLabel: { color: "#6b807d" }
   },
   yAxis: {
     type: "value",
-    splitLine: { lineStyle: { color: "rgba(94, 234, 212, 0.1)" } },
-    axisLabel: { color: "#9fd7d1" }
+    splitLine: { lineStyle: { color: "#e6f0ee" } },
+    axisLabel: { color: "#6b807d" }
   },
   series: [
     {
@@ -36,7 +36,7 @@ const hourlyOption = computed<EChartsOption>(() => ({
       type: "bar",
       barWidth: 18,
       itemStyle: {
-        color: "#2dd4bf",
+        color: "#0f766e",
         borderRadius: [6, 6, 0, 0]
       },
       data: data.value?.hourly.map((item) => item.service_count) || []
@@ -46,8 +46,8 @@ const hourlyOption = computed<EChartsOption>(() => ({
       type: "line",
       smooth: true,
       symbolSize: 7,
-      lineStyle: { color: "#fbbf24", width: 3 },
-      itemStyle: { color: "#fbbf24" },
+      lineStyle: { color: "#d97706", width: 3 },
+      itemStyle: { color: "#d97706" },
       data: data.value?.hourly.map((item) => item.turn_count) || []
     }
   ]
@@ -75,7 +75,7 @@ onMounted(async () => {
       <div class="screen-head-right">
         <span class="live-dot" />
         <span>实时演示</span>
-        <el-tag :type="data.source === 'sample' ? 'warning' : 'success'" effect="dark">
+        <el-tag :type="data.source === 'sample' ? 'warning' : 'success'" effect="plain">
           {{ data.source === "sample" ? "样例数据" : "实时数据" }}
         </el-tag>
       </div>
@@ -163,7 +163,7 @@ onMounted(async () => {
             >
               <div>
                 <span>{{ item.time }}</span>
-                <el-tag size="small" effect="dark">
+                <el-tag size="small" effect="plain">
                   {{ item.mode === "voice" ? "语音" : "文本" }}
                 </el-tag>
               </div>

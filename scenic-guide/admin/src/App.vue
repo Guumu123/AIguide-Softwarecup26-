@@ -129,7 +129,7 @@ async function signOut() {
     <aside class="sidebar">
       <div class="brand">
         <span>AI GUIDE · ADMIN</span>
-        <h1>景区向导后台</h1>
+        <h1>景区导览数字人后台</h1>
       </div>
 
       <nav>
@@ -164,7 +164,7 @@ async function signOut() {
       </div>
     </aside>
 
-    <main :class="['workspace', { 'screen-workspace': activeKey === 'screen' }]">
+    <main class="workspace">
       <header class="workspace-head">
         <div>
           <p class="eyebrow">ADMIN CONSOLE / {{ active.status }}</p>
