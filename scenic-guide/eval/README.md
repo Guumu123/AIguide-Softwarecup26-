@@ -80,6 +80,26 @@ scenic-guide\backend\.venv\Scripts\python.exe scenic-guide\eval\run_latency.py `
 
 不要在正式报告中混用 `--text` 冒烟结果和真实转写结果。`--text` 只用于在转写服务异常时定位链路，报告中必须注明。
 
+## 运行全栈功能自检
+
+`fullstack_test.py` 覆盖全部 32 条运行接口与两个前端的构建，用于一次跑通整个系统的功能面：
+
+```powershell
+scenic-guide\backend\.venv\Scripts\python.exe scenic-guide\eval\fullstack_test.py
+```
+
+测试分组为基础设施、游客端 API、语音链路、管理端 API、管理端内容级断言、游客分析、
+OpenAI 兼容、WebSocket、数字人 E2E、前端、前端构建和回归幂等。管理端只读接口除状态码外
+还会校验业务内容（KPI 数值、文档与 FAQ 字段、Dify 绑定状态、公开与内部形象一致性等），
+避免仅凭 HTTP 200 判定通过。
+
+脚本会自行写入并清理测试数据：上传一个临时文档并在结束时删除、新增的 FAQ 在结束时删除、
+形象配置写回读取到的原值。它不会修改景区知识库与正式 FAQ 内容。报告写入
+`reports/fullstack-test-<时间戳>.json`，音频只记录字节数而不保留 base64，避免报告体积膨胀。
+
+`--skip-build` 可跳过两个前端的 `npm run build`，只跑运行时断言。Dify 未启动时检索会回退到
+本地索引，报告中 `source` 字段会体现实际使用的检索来源。
+
 ## 运行数字人完整链路延迟
 
 该测试使用 `digital-human` 的真实 WebSocket 链路，必须同时启动 `scenic-guide/backend`
