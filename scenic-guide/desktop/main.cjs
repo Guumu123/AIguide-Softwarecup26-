@@ -13,7 +13,14 @@ const fs = require('node:fs');
 const net2 = require('node:net');
 const path = require('node:path');
 
-const ROOT = path.resolve(__dirname, '..', '..');
+// 启动器会用 --project-root 指向项目根目录；开发模式下自动推断。
+function argValue(name) {
+  const prefix = '--' + name + '=';
+  const hit = process.argv.find((item) => item.startsWith(prefix));
+  return hit ? hit.slice(prefix.length).replace(/^"|"$/g, '') : '';
+}
+
+const ROOT = argValue('project-root') || path.resolve(__dirname, '..', '..');
 const RENDERER_DIST = path.join(ROOT, 'scenic-guide', 'admin', 'dist');
 const BACKEND_ROOT = path.join(ROOT, 'scenic-guide', 'backend');
 const AVATAR_ROOT = path.join(ROOT, 'digital-human');
@@ -165,6 +172,44 @@ async function serviceStatus() {
   return items;
 }
 
+function resolveBackendPython() {
+  // 依次尝试：命令行指定、项目虚拟环境、系统 PATH 上的 python。
+  const explicit = argValue('backend-python');
+  if (explicit && fs.existsSync(explicit)) {
+    return explicit;
+  }
+  const venv = path.join(BACKEND_ROOT, '.venv', 'Scripts', 'python.exe');
+  if (fs.existsSync(venv)) {
+    return venv;
+  }
+  const local = path.join(BACKEND_ROOT, '.venv', 'bin', 'python');
+  if (fs.existsSync(local)) {
+    return local;
+  }
+  for (const name of ['python', 'python3']) {
+    const found = findOnPath(name);
+    if (found) {
+      return found;
+    }
+  }
+  return '';
+}
+
+function findOnPath(name) {
+  const entries = (process.env.PATH || '').split(path.delimiter);
+  const suffixes = process.platform === 'win32' ? ['.exe', '.cmd', ''] : [''];
+  for (const entry of entries) {
+    if (!entry) continue;
+    for (const suffix of suffixes) {
+      const candidate = path.join(entry, name + suffix);
+      if (fs.existsSync(candidate)) {
+        return candidate;
+      }
+    }
+  }
+  return '';
+}
+
 async function startService(key) {
   const meta = SERVICES[key];
   if (!meta) return { ok: false, message: '未知服务' };
@@ -172,9 +217,12 @@ async function startService(key) {
 
   try {
     if (key === 'backend') {
-      const python = path.join(BACKEND_ROOT, '.venv', 'Scripts', 'python.exe');
-      if (!fs.existsSync(python)) {
-        return { ok: false, message: '缺少知识服务虚拟环境：' + python };
+      const python = resolveBackendPython();
+      if (!python) {
+        return {
+          ok: false,
+          message: '找不到可用的 Python 解释器：请在 scenic-guide\\backend 执行 python -m venv .venv 并安装依赖，或用 --backend-python 指定。'
+        };
       }
       spawnService('backend', python, ['-m', 'uvicorn', 'app.main:app', '--app-dir', BACKEND_ROOT,
         '--host', '127.0.0.1', '--port', '8000'], BACKEND_ROOT);
@@ -199,6 +247,19 @@ async function startService(key) {
   return ready
     ? { ok: true, message: meta.name + ' 已启动', running: true }
     : { ok: false, message: meta.name + ' 启动超时，请查看 logs 目录的日志' };
+}
+
+// 桌面应用强依赖本机知识网关：启动时若 8000 未监听，自动拉起并等待就绪。
+// 否则首次启动会卡在登录页——登录页取不到鉴权状态，而运行控制页又在登录之后。
+async function ensureBackendReady() {
+  const meta = SERVICES.backend;
+  if (await portOpen(meta.port)) {
+    trace('知识网关已在运行（端口 ' + meta.port + '），跳过自动启动');
+    return;
+  }
+  trace('未检测到知识网关，正在自动启动…');
+  const result = await startService('backend');
+  trace('知识网关自动启动结果：' + result.message);
 }
 
 async function stopService(key) {
@@ -322,6 +383,9 @@ app.whenReady().then(() => {
   }
   serveRenderer();
   createWindow();
+
+  // 首次启动自动拉起知识网关，登录页随后即可读取鉴权状态。
+  ensureBackendReady();
 
   app.on('activate', () => {
     if (BrowserWindow.getAllWindows().length === 0) createWindow();

@@ -20,9 +20,26 @@
             @keyup.enter="submit"
           />
         </el-form-item>
-        <el-alert v-if="error" :title="error" type="error" show-icon :closable="false" class="login-alert" />
-        <el-button type="primary" class="login-submit" :loading="busy" @click="submit">
+        <el-alert
+          v-if="connecting"
+          title="正在连接知识网关，首次启动可能需要几秒"
+          type="info"
+          show-icon
+          :closable="false"
+          class="login-alert"
+        />
+        <el-alert v-else-if="error" :title="error" type="error" show-icon :closable="false" class="login-alert" />
+        <el-button
+          type="primary"
+          class="login-submit"
+          :loading="busy"
+          :disabled="!ready || connecting"
+          @click="submit"
+        >
           {{ needsInit ? "创建管理员账号" : "登录" }}
+        </el-button>
+        <el-button v-if="!connecting && error" class="login-retry" @click="reconnect">
+          重新连接知识网关
         </el-button>
       </el-form>
       <p class="login-tip">
@@ -35,24 +52,33 @@
 <script setup lang="ts">
 // 登录与首次初始化界面：未登录时整个后台不可见。
 import { computed, onMounted, ref } from "vue";
-import { initAdmin, loadAuthStatus, login, useAdminSession } from "../auth";
+import { initAdmin, loadAuthStatusWithRetry, login, useAdminSession } from "../auth";
 
 const { initialized, busy, error } = useAdminSession();
 const username = ref("");
 const password = ref("");
 const ready = ref(false);
+const connecting = ref(true);
 
 const needsInit = computed(() => initialized.value === false);
 
 onMounted(async () => {
+  await reconnect();
+});
+
+// 连接知识网关并读取鉴权状态：首次启动时网关由桌面应用自动拉起，可能需要几秒。
+async function reconnect() {
+  connecting.value = true;
+  error.value = "";
   try {
-    await loadAuthStatus();
+    await loadAuthStatusWithRetry();
   } catch (reason) {
     error.value = reason instanceof Error ? reason.message : String(reason);
   } finally {
+    connecting.value = false;
     ready.value = true;
   }
-});
+}
 
 async function submit() {
   error.value = "";
@@ -124,6 +150,11 @@ async function submit() {
 .login-submit {
   width: 100%;
   font-weight: 600;
+}
+
+.login-retry {
+  width: 100%;
+  margin-top: 10px;
 }
 
 .login-tip {

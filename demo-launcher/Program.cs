@@ -147,7 +147,7 @@ namespace ScenicGuide
                 string packaged = PackagedPath();
                 if (File.Exists(packaged))
                 {
-                    Start(packaged, string.Empty);
+                    Start(packaged, ProjectRootArgument());
                     Append("已启动打包版管理台。");
                     return;
                 }
@@ -155,7 +155,7 @@ namespace ScenicGuide
                 string electron = ElectronPath();
                 if (File.Exists(electron))
                 {
-                    Start(electron, Quote(AppDirectory()));
+                    Start(electron, Quote(AppDirectory()) + " " + ProjectRootArgument());
                     Append("已启动开发模式管理台。");
                     return;
                 }
@@ -213,6 +213,12 @@ namespace ScenicGuide
         private static string Quote(string value)
         {
             return "\"" + value + "\"";
+        }
+
+        private string ProjectRootArgument()
+        {
+            // 桌面应用需要知道项目根目录，才能定位看板产物与各服务目录。
+            return "--project-root=" + Quote(_root);
         }
 
         private static string ResolveProjectRoot()

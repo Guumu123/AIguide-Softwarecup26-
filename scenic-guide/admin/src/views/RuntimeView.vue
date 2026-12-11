@@ -50,7 +50,9 @@
     <el-card shadow="never" class="panel">
       <template #header><h3>管理端审计日志</h3></template>
       <el-table :data="audits" empty-text="暂无审计记录">
-        <el-table-column prop="created_at" label="时间" width="190" />
+        <el-table-column prop="created_at" label="时间" width="180">
+          <template #default="scope">{{ formatTime(scope.row.created_at) }}</template>
+        </el-table-column>
         <el-table-column prop="username" label="账号" width="140" />
         <el-table-column prop="action" label="操作" width="200" />
         <el-table-column prop="target" label="对象" width="180" />
@@ -93,6 +95,12 @@ let timer = 0;
 
 const runningCount = computed(() => services.value.filter((item) => item.running).length);
 
+// 后端返回的是带时区的 ISO 时间，这里去掉 T 和时区后缀，避免表格换行。
+function formatTime(value: string): string {
+  if (!value) return "";
+  return value.replace("T", " ").replace(/\+00:00$/, "");
+}
+
 async function refresh() {
   if (desktop?.servicesStatus) {
     services.value = await desktop.servicesStatus();
@@ -101,7 +109,10 @@ async function refresh() {
     const body = await getAudit(50);
     audits.value = (body.items || []) as AuditItem[];
   } catch (reason) {
-    message.value = reason instanceof Error ? reason.message : String(reason);
+    // 刚停掉知识网关时审计接口也会失联，不能用这个错误盖掉操作结果提示。
+    if (!message.value) {
+      message.value = reason instanceof Error ? reason.message : String(reason);
+    }
   }
 }
 
@@ -124,9 +135,14 @@ async function stop(key: string) {
   busy.value = key;
   message.value = "";
   try {
+    // 知识网关承载着审计接口，停掉它之后这条停用记录就无处可写了，
+    // 因此这类服务必须先落审计再停；其余服务停完再写即可。
+    if (key === "backend") {
+      await writeAudit("service_stop", key, "停止知识网关");
+    }
     const result = desktop?.servicesStop ? await desktop.servicesStop(key) : { ok: false, message: "浏览器模式下无法启停服务" };
     message.value = result.message;
-    if (result.ok) {
+    if (result.ok && key !== "backend") {
       await writeAudit("service_stop", key, result.message);
     }
   } finally {

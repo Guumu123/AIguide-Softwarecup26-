@@ -22,6 +22,24 @@ export async function loadAuthStatus(): Promise<void> {
   initialized.value = Boolean(body.initialized);
 }
 
+// 知识网关可能在应用启动后才就绪，这里轮询等待，避免首屏直接报"无法连接"。
+export async function loadAuthStatusWithRetry(
+  attempts = 40,
+  delayMs = 500
+): Promise<void> {
+  let lastError: unknown = new Error("无法连接知识网关");
+  for (let index = 0; index < attempts; index += 1) {
+    try {
+      await loadAuthStatus();
+      return;
+    } catch (reason) {
+      lastError = reason;
+      await new Promise((resolve) => setTimeout(resolve, delayMs));
+    }
+  }
+  throw lastError instanceof Error ? lastError : new Error(String(lastError));
+}
+
 export async function initAdmin(username: string, password: string): Promise<void> {
   const response = await request("/api/admin/auth/init", {
     method: "POST",
