@@ -23,9 +23,11 @@ def clean_store_with_admin(monkeypatch):
     令牌无效的场景时，测试自己显式传入 Authorization 头覆盖注入值。
     """
     from app.main import app
+    from app.services.auth import reset_failure_counters
     from app.services.store import store
 
     store.reset_for_tests()
+    reset_failure_counters()
 
     client = TestClient(app)
     created = client.post(

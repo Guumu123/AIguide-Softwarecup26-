@@ -102,8 +102,14 @@ def initialize_admin(username: str, password: str) -> dict[str, Any]:
 
 
 def login(username: str, password: str) -> dict[str, Any]:
-    """账号密码换令牌；连续失败 5 次后锁定 10 分钟。"""
-    key = username.strip().lower()
+    """账号密码换令牌；连续失败 5 次后锁定 10 分钟。
+
+    账号按大小写不敏感匹配：管理员把 ABC 误输成 abc 时应当命中同一个账号，
+    失败次数也归入该账号的锁定桶，避免换一种大小写就把正常账号绕开。
+    """
+    typed = username.strip()
+    admin = store.get_admin(typed) or store.get_admin_case_insensitive(typed)
+    key = (admin["username"] if admin else typed).lower()
     now = time.time()
     with _failure_lock:
         stamps = [item for item in _failures.get(key, []) if now - item < LOCK_SECONDS]
@@ -112,13 +118,12 @@ def login(username: str, password: str) -> dict[str, Any]:
     if locked:
         raise HTTPException(status_code=429, detail="登录失败次数过多，请 10 分钟后再试")
 
-    admin = store.get_admin(username.strip())
     if not admin or not verify_password(password, admin["password_hash"], admin["salt"]):
         with _failure_lock:
             _failures.setdefault(key, []).append(time.time())
         record_audit(
             admin.get("id") if admin else None,
-            username.strip() or None,
+            admin["username"] if admin else (typed or None),
             "login_failed",
             None,
             "账号或密码错误",
@@ -142,6 +147,12 @@ def login(username: str, password: str) -> dict[str, Any]:
         "role": admin["role"],
         "expires_at": expires_at.isoformat(timespec="seconds"),
     }
+
+
+def reset_failure_counters() -> None:
+    """清空登录失败计数；测试之间互不影响。"""
+    with _failure_lock:
+        _failures.clear()
 
 
 def logout(token: str) -> bool:

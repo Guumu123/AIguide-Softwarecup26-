@@ -74,6 +74,31 @@ def test_audit_records_login_and_admin_actions() -> None:
     assert any(item["target"] == "backend:8000" for item in audit)
 
 
+def test_login_username_ignores_letter_case() -> None:
+    """账号大小写输错也应登录成功，返回的仍是库里的正式账号名。"""
+    response = client.post(
+        "/api/admin/login",
+        json={"username": "TeStEr", "password": "tester12345"},
+    )
+    assert response.status_code == 200, response.text
+    assert response.json()["username"] == "tester"
+
+
+def test_case_variant_failures_lock_the_same_account() -> None:
+    """换大小写输错密码，锁定的是同一个账号，不会绕开锁定计数。"""
+    for _ in range(5):
+        response = client.post(
+            "/api/admin/login",
+            json={"username": "TESTER", "password": "wrong-password"},
+        )
+        assert response.status_code == 401, response.text
+    locked = client.post(
+        "/api/admin/login",
+        json={"username": "tester", "password": "tester12345"},
+    )
+    assert locked.status_code == 429, locked.text
+
+
 def test_init_cannot_run_twice() -> None:
     response = client.post(
         "/api/admin/auth/init",

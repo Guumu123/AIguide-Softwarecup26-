@@ -1335,6 +1335,18 @@ class Store:
             ).fetchone()
         return dict(row) if row else None
 
+    def get_admin_case_insensitive(self, username: str) -> dict[str, Any] | None:
+        """按忽略大小写查找管理员。
+
+        登录时管理员可能把账号大小写输错，账号本身不应因此被判成"不存在"。
+        """
+        with self._lock:
+            connection = self._connect()
+            row = connection.execute(
+                "SELECT * FROM admin_user WHERE username = ? COLLATE NOCASE", (username,)
+            ).fetchone()
+        return dict(row) if row else None
+
     def get_admin_by_id(self, admin_id: int) -> dict[str, Any] | None:
         with self._lock:
             connection = self._connect()
