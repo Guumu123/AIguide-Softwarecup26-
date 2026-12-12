@@ -336,7 +336,7 @@ function New-SourceButton {
     $button = New-FlatButton `
         -Text $text `
         -Width 238 `
-        -Height 58 `
+        -Height 52 `
         -BackColor $colors.White `
         -ForeColor $colors.Ink `
         -BorderColor $colors.Border `
@@ -373,7 +373,7 @@ function New-SectionCard {
 
     $buttonCount = @($Section.items).Count
     $rowCount = [Math]::Ceiling($buttonCount / 3.0)
-    $cardHeight = 46 + ($rowCount * 68)
+    $cardHeight = 38 + ($rowCount * 62)
 
     $group = New-Object System.Windows.Forms.GroupBox
     $group.Text = "{0}    {1}" -f $Section.title, $Section.time
@@ -383,11 +383,11 @@ function New-SectionCard {
     $group.ForeColor = $colors.Ink
     $group.Font = $sectionFont
     $group.Padding = [System.Windows.Forms.Padding]::new(12, 10, 12, 12)
-    $group.Margin = [System.Windows.Forms.Padding]::new(0, 0, 0, 12)
+    $group.Margin = [System.Windows.Forms.Padding]::new(0, 0, 0, 8)
 
     $flow = New-Object System.Windows.Forms.FlowLayoutPanel
     $flow.Location = [System.Drawing.Point]::new(10, 26)
-    $flow.Size = [System.Drawing.Size]::new(764, ($rowCount * 68))
+    $flow.Size = [System.Drawing.Size]::new(764, ($rowCount * 62))
     $flow.FlowDirection = [System.Windows.Forms.FlowDirection]::LeftToRight
     $flow.WrapContents = $true
     $flow.BackColor = $colors.White
@@ -414,7 +414,7 @@ function New-RightGroup {
     $group.ForeColor = $colors.Ink
     $group.Font = $sectionFont
     $group.Padding = [System.Windows.Forms.Padding]::new(12, 10, 12, 12)
-    $group.Margin = [System.Windows.Forms.Padding]::new(0, 0, 0, 12)
+    $group.Margin = [System.Windows.Forms.Padding]::new(0, 0, 0, 8)
     return $group
 }
 
@@ -443,8 +443,11 @@ function New-RightButton {
 $form = New-Object System.Windows.Forms.Form
 $form.Text = $script:Ui.title
 $form.StartPosition = [System.Windows.Forms.FormStartPosition]::CenterScreen
-$form.ClientSize = [System.Drawing.Size]::new(1240, 930)
-$form.MinimumSize = [System.Drawing.Size]::new(1120, 800)
+# 窗口高度跟随屏幕：1080p 上给到约 970，矮屏则压缩并靠左栏自动滚动。
+$workArea = [System.Windows.Forms.Screen]::PrimaryScreen.WorkingArea
+$formHeight = [Math]::Min(1000, [Math]::Max(760, $workArea.Height - 60))
+$form.ClientSize = [System.Drawing.Size]::new(1240, $formHeight)
+$form.MinimumSize = [System.Drawing.Size]::new(1120, 700)
 $form.BackColor = $colors.Background
 $form.Font = $bodyFont
 $form.KeyPreview = $true
@@ -534,7 +537,7 @@ $rightFlow.WrapContents = $false
 $rightFlow.AutoScroll = $true
 $rightFlow.BackColor = $colors.Background
 
-$databaseGroup = New-RightGroup -Title $script:Ui.dbPanelTitle -Height 436
+$databaseGroup = New-RightGroup -Title $script:Ui.dbPanelTitle -Height 434
 
 $databaseIntro = New-Object System.Windows.Forms.Label
 $databaseIntro.Text = $script:Ui.dbPanelIntro
@@ -557,10 +560,10 @@ $factsLabel.Text = $script:Ui.dbFacts -join [Environment]::NewLine
 $factsLabel.Font = $bodyFont
 $factsLabel.ForeColor = $colors.Ink
 $factsLabel.Location = [System.Drawing.Point]::new(14, 98)
-$factsLabel.Size = [System.Drawing.Size]::new(306, 86)
+$factsLabel.Size = [System.Drawing.Size]::new(306, 100)
 [void]$databaseGroup.Controls.Add($factsLabel)
 
-$fastButton = New-RightButton -Text $script:Ui.runFast -Y 196 -BackColor $colors.Accent -ForeColor $colors.White -BorderColor $colors.Accent
+$fastButton = New-RightButton -Text $script:Ui.runFast -Y 206 -BackColor $colors.Accent -ForeColor $colors.White -BorderColor $colors.Accent
 $fastButton.Add_Click({
     try {
         Start-DemoRun -Fast
@@ -571,7 +574,7 @@ $fastButton.Add_Click({
 })
 [void]$databaseGroup.Controls.Add($fastButton)
 
-$fullButton = New-RightButton -Text $script:Ui.runFull -Y 244 -BackColor $colors.White -ForeColor $colors.AccentDark -BorderColor $colors.Accent
+$fullButton = New-RightButton -Text $script:Ui.runFull -Y 254 -BackColor $colors.White -ForeColor $colors.AccentDark -BorderColor $colors.Accent
 $fullButton.Add_Click({
     try {
         Start-DemoRun
@@ -582,7 +585,7 @@ $fullButton.Add_Click({
 })
 [void]$databaseGroup.Controls.Add($fullButton)
 
-$preloadButton = New-RightButton -Text $script:Ui.preloadDatabase -Y 292 -BackColor $colors.AccentSoft -ForeColor $colors.AccentDark -BorderColor $colors.Border
+$preloadButton = New-RightButton -Text $script:Ui.preloadDatabase -Y 302 -BackColor $colors.AccentSoft -ForeColor $colors.AccentDark -BorderColor $colors.Border
 $preloadButton.Add_Click({
     try {
         Open-DatabasePreload
@@ -593,7 +596,7 @@ $preloadButton.Add_Click({
 })
 [void]$databaseGroup.Controls.Add($preloadButton)
 
-$demoScriptButton = New-RightButton -Text $script:Ui.openDemoScript -Y 340 -BackColor $colors.White -ForeColor $colors.Ink -BorderColor $colors.Border
+$demoScriptButton = New-RightButton -Text $script:Ui.openDemoScript -Y 350 -BackColor $colors.White -ForeColor $colors.Ink -BorderColor $colors.Border
 $demoScriptButton.Add_Click({
     try {
         Open-SourceAtLine -Path (Join-Path $script:ProjectRoot $script:Config.links.demoScript) -Line 1
@@ -609,25 +612,25 @@ $safeNote = New-Object System.Windows.Forms.Label
 $safeNote.Text = $script:Ui.safeNote
 $safeNote.Font = $smallFont
 $safeNote.ForeColor = $colors.Muted
-$safeNote.Location = [System.Drawing.Point]::new(14, 390)
+$safeNote.Location = [System.Drawing.Point]::new(14, 400)
 $safeNote.Size = [System.Drawing.Size]::new(306, 22)
 [void]$databaseGroup.Controls.Add($safeNote)
 [void]$rightFlow.Controls.Add($databaseGroup)
 
-$tipsGroup = New-RightGroup -Title $script:Ui.tipTitle -Height 232
+$tipsGroup = New-RightGroup -Title $script:Ui.tipTitle -Height 220
 $tipsLabel = New-Object System.Windows.Forms.Label
 $tipsLabel.Text = $script:Ui.tips -join [Environment]::NewLine
 $tipsLabel.Font = $bodyFont
 $tipsLabel.ForeColor = $colors.Ink
 $tipsLabel.Location = [System.Drawing.Point]::new(14, 30)
-$tipsLabel.Size = [System.Drawing.Size]::new(306, 160)
+$tipsLabel.Size = [System.Drawing.Size]::new(306, 152)
 [void]$tipsGroup.Controls.Add($tipsLabel)
 
 $shortcutLabel = New-Object System.Windows.Forms.Label
 $shortcutLabel.Text = $script:Ui.shortcutHint
 $shortcutLabel.Font = $smallFont
 $shortcutLabel.ForeColor = $colors.Muted
-$shortcutLabel.Location = [System.Drawing.Point]::new(14, 196)
+$shortcutLabel.Location = [System.Drawing.Point]::new(14, 188)
 $shortcutLabel.Size = [System.Drawing.Size]::new(306, 22)
 [void]$tipsGroup.Controls.Add($shortcutLabel)
 [void]$rightFlow.Controls.Add($tipsGroup)

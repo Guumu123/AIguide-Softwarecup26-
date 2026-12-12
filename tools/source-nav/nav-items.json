@@ -1,6 +1,6 @@
 {
   "ui": {
-    "title": "景区数字人 · 源码展示导航",
+    "title": "景区导览数字人后台 · 源码展示导航",
     "subtitle": "点击源码直接打开 VS Code 对应行；数据库按钮直接运行只读临时副本脚本",
     "quickRun": "▶ 运行数据库模拟",
     "footerReady": "就绪：点击源码打开 VS Code；F5 运行 Fast，Esc 关闭窗口。",
@@ -18,37 +18,33 @@
     "dbPanelIntro": "优先讲主键和外键。脚本使用只读源库的临时副本，不修改真实 guide.db。",
     "dbFactsTitle": "当前 SQLite 事实",
     "dbFacts": [
-      "• 7 个主键：每张业务表 1 个",
-      "• 1 条物理外键：知识分块 → 知识文档",
-      "• 2 条逻辑关联：轮次/路线的 session_id",
-      "• 2 个复合唯一键：轮次、FAQ"
+      "• 10 张表（7 业务 + 3 管理），各 1 主键",
+      "• 1 条物理外键：分块 → 文档（级联删除）",
+      "• 4 条逻辑关联：session_id 与 admin_id",
+      "• 2 个复合唯一键：轮次、FAQ",
+      "• 1 个单列唯一键：admin_user.username"
     ],
     "runFast": "运行 Fast 模拟（9 行）",
     "runFull": "运行完整模拟（12 步）",
-    "preloadDatabase": "预开数据库 6 个源码标签",
+    "preloadDatabase": "预开数据库 7 个源码标签",
     "openDemoScript": "打开数据库模拟脚本",
-    "openRoadmap": "打开 5 分钟路线图",
-    "openDbGuide": "打开主键外键导览",
-    "openEvidence": "打开 P0 验收报告",
     "tipTitle": "现场讲解顺序",
     "tips": [
-      "1. store.py:263  当前 SQLite 建表",
-      "2. store.py:269  七个主键",
+      "1. store.py:263  建表入口 _init()",
+      "2. store.py:269  十张表（含管理端三表）",
       "3. store.py:341  唯一物理外键",
-      "4. store.py:291  两条逻辑关联",
-      "5. store.py:503  唯一键与幂等",
-      "6. 运行脚本后切到 001_init.sql:3"
+      "4. store.py:291  轮次逻辑关联",
+      "5. store.py:308  复合唯一键",
+      "6. store.py:534  ON CONFLICT 幂等",
+      "7. 运行脚本后看 001_init.sql:3",
+      "8. 15 分钟版再点第 6 分区"
     ],
     "safeNote": "脚本成功后自动删除临时副本。",
     "shortcutHint": "快捷键：F5 运行 Fast · Esc 关闭",
-    "docsPanelTitle": "文档与自检",
     "allOkayTitle": "检查通过"
   },
   "links": {
-    "demoScript": "scenic-guide/backend/scripts/demo_db.ps1",
-    "roadmap": "技术文档/15_五分钟源码展示路线图.md",
-    "dbGuide": "技术文档/16_数据库主键外键源码导览.md",
-    "evidence": "技术文档/13_P0验收实施报告.md"
+    "demoScript": "scenic-guide/backend/scripts/demo_db.ps1"
   },
   "sections": [
     {
@@ -59,7 +55,7 @@
         {
           "label": "启动知识代理",
           "path": "start-demo.ps1",
-          "line": 181
+          "line": 184
         },
         {
           "label": "FastAPI 应用组装",
@@ -81,7 +77,7 @@
         {
           "label": "Dify 优先 / 本地回退",
           "path": "scenic-guide/backend/app/services/retrieval.py",
-          "line": 24
+          "line": 15
         },
         {
           "label": "Dify Dataset 检索",
@@ -123,7 +119,7 @@
           "line": 263
         },
         {
-          "label": "七个主键定义",
+          "label": "十张表建表起点",
           "path": "scenic-guide/backend/app/services/store.py",
           "line": 269
         },
@@ -138,9 +134,14 @@
           "line": 291
         },
         {
+          "label": "复合唯一键",
+          "path": "scenic-guide/backend/app/services/store.py",
+          "line": 308
+        },
+        {
           "label": "ON CONFLICT 幂等",
           "path": "scenic-guide/backend/app/services/store.py",
-          "line": 503
+          "line": 534
         },
         {
           "label": "目标 PostgreSQL",
@@ -168,6 +169,28 @@
           "label": "P0 验收指标",
           "path": "技术文档/13_P0验收实施报告.md",
           "line": 15
+        }
+      ]
+    },
+    {
+      "key": "desktop",
+      "title": "6. 桌面应用与管理员鉴权",
+      "time": "15 分钟版补充",
+      "items": [
+        {
+          "label": "桌面应用自持网关",
+          "path": "scenic-guide/desktop/main.cjs",
+          "line": 254
+        },
+        {
+          "label": "管理员登录与锁定",
+          "path": "scenic-guide/backend/app/services/auth.py",
+          "line": 104
+        },
+        {
+          "label": "管理端三表建表",
+          "path": "scenic-guide/backend/app/services/store.py",
+          "line": 361
         }
       ]
     }

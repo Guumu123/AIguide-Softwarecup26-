@@ -166,11 +166,67 @@ def _format_foreign_keys(foreign_keys: list[dict[str, str]]) -> str:
 def _format_unique_constraints(constraints: list[dict[str, Any]]) -> str:
     if not constraints:
         return "无"
-    return "；".join(
-        f"{item['table']}({', '.join(item['columns'])})"
-        for item in constraints
-        if item["columns"]
+    parts: list[str] = []
+    for item in constraints:
+        columns = item["columns"]
+        if not columns:
+            continue
+        # 单列唯一键和复合唯一键不是一回事，输出里直接标出来，避免口径混用。
+        suffix = "（单列）" if len(columns) == 1 else ""
+        parts.append(f"{item['table']}({', '.join(columns)}){suffix}")
+    return "；".join(parts) if parts else "无"
+
+
+LOGICAL_RELATIONS = (
+    ("conversation_turn", "session_id", "conversation_session", "session_id"),
+    ("route_recommendation", "session_id", "conversation_session", "session_id"),
+    ("admin_session", "admin_id", "admin_user", "id"),
+    ("admin_audit_log", "admin_id", "admin_user", "id"),
+)
+
+
+def _split_tables(tables: list[str]) -> tuple[list[str], list[str]]:
+    """管理端表统一以 admin_ 前缀命名，其余按业务表统计。"""
+    admin = [name for name in tables if name.startswith("admin_")]
+    business = [name for name in tables if not name.startswith("admin_")]
+    return business, admin
+
+
+def _format_table_split(tables: list[str]) -> str:
+    business, admin = _split_tables(tables)
+    return (
+        f"{len(tables)} 张表"
+        f"（{len(business)} 张业务表 + {len(admin)} 张管理端表）"
     )
+
+
+def _table_columns(database_path: Path, table: str) -> set[str]:
+    with closing(sqlite3.connect(database_path, timeout=10)) as connection:
+        rows = connection.execute(
+            f"PRAGMA table_info({_quote_identifier(table)})"
+        ).fetchall()
+    return {str(row[1]) for row in rows}
+
+
+def _logical_relations(database_path: Path) -> list[str]:
+    """列出字段存在但没有物理外键、只靠应用层保证的关联。"""
+    declared = {
+        (item["table"], item["from"]) for item in _foreign_keys(database_path)
+    }
+    relations: list[str] = []
+    for table, column, parent_table, parent_column in LOGICAL_RELATIONS:
+        if column not in _table_columns(database_path, table):
+            continue
+        if parent_column not in _table_columns(database_path, parent_table):
+            continue
+        if (table, column) in declared:
+            continue
+        relations.append(f"{table}.{column} -> {parent_table}.{parent_column}")
+    return relations
+
+
+def _format_logical_relations(relations: list[str]) -> str:
+    return "；".join(relations) if relations else "无"
 
 
 def _scalar_count(
@@ -319,14 +375,13 @@ def _run_fast(
         f"[1/9] 临时副本创建完成：{database_path.name}"
         f"（源库只读：{source_path.name}）"
     )
-    print(f"[2/9] 运行时表结构就绪：{len(tables)} 张业务表")
+    print(f"[2/9] 运行时表结构就绪：{_format_table_split(tables)}")
     print(f"[3/9] 主键：{_format_primary_keys(primary_keys)}")
     print(f"[4/9] 物理外键：{_format_foreign_keys(foreign_keys)}")
     print(
-        "[5/9] 逻辑关联：conversation_turn.session_id -> "
-        "conversation_session.session_id；"
-        "route_recommendation.session_id -> conversation_session.session_id；"
-        f"复合唯一键：{_format_unique_constraints(unique_constraints)}"
+        "[5/9] 逻辑关联："
+        f"{_format_logical_relations(_logical_relations(database_path))}；"
+        f"唯一键：{_format_unique_constraints(unique_constraints)}"
     )
 
     _insert_turn(store, session_id, turn_id, DEMO_ANSWER)
@@ -380,13 +435,12 @@ def _run_full(
     )
     print(f"[1/12] 源库以只读模式打开：{source_path}")
     print(f"[2/12] 临时副本：{database_path}")
-    print(f"[3/12] 表结构：{len(tables)} 张业务表")
+    print(f"[3/12] 表结构：{_format_table_split(tables)}")
     print(f"[4/12] 主键：{_format_primary_keys(primary_keys)}")
     print(f"[5/12] 物理外键：{_format_foreign_keys(foreign_keys)}")
     print(
-        "[6/12] 逻辑关联：conversation_turn.session_id -> "
-        "conversation_session.session_id；"
-        "route_recommendation.session_id -> conversation_session.session_id"
+        "[6/12] 逻辑关联："
+        f"{_format_logical_relations(_logical_relations(database_path))}"
     )
     print(f"[7/12] 唯一键：{_format_unique_constraints(unique_constraints)}")
 
