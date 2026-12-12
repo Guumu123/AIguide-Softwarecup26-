@@ -11,6 +11,11 @@ import ScreenView from "./views/ScreenView.vue";
 import SentimentView from "./views/SentimentView.vue";
 import TourismAnalysisView from "./views/TourismAnalysisView.vue";
 import { loadAuthStatus, logout, restoreSession, useAdminSession } from "./auth";
+import {
+  formatRefreshTime,
+  pageRefreshState,
+  triggerRefresh
+} from "./refresh";
 
 type Module = {
   key: string;
@@ -89,6 +94,9 @@ modules.push({
   group: "必选模块"
 });
 
+// 预先为每个模块建立刷新状态，避免渲染时再往响应式对象里补写键。
+modules.forEach((item) => pageRefreshState(item.key));
+
 // 当前页面 key；模板根据它切换到对应 Vue 视图。
 const activeKey = ref("overview");
 const active = computed(
@@ -120,6 +128,15 @@ onUnmounted(() => {
 
 async function signOut() {
   await logout();
+}
+
+// 右上角刷新按钮：只刷新当前页面的数据，并显示该页上次刷新的时间。
+const activeRefresh = computed(() => pageRefreshState(activeKey.value));
+const lastRefreshText = computed(() => formatRefreshTime(activeRefresh.value.at));
+const refreshing = computed(() => activeRefresh.value.pending);
+
+function refreshNow() {
+  triggerRefresh(activeKey.value);
 }
 </script>
 
@@ -172,6 +189,8 @@ async function signOut() {
           <p>{{ active.detail }}</p>
         </div>
         <div class="head-actions">
+          <el-button :loading="refreshing" @click="refreshNow">刷新</el-button>
+          <span class="refresh-hint">上次刷新 {{ lastRefreshText }}</span>
           <el-tag type="warning" effect="plain">演示环境</el-tag>
           <el-tag effect="plain">{{ admin.username }}</el-tag>
           <el-button>操作手册</el-button>
@@ -179,15 +198,16 @@ async function signOut() {
         </div>
       </header>
 
-      <RuntimeView v-if="activeKey === 'runtime'" />
-      <OverviewView v-else-if="activeKey === 'overview'" />
-      <KnowledgeView v-else-if="activeKey === 'knowledge'" />
-      <AvatarView v-else-if="activeKey === 'avatar'" />
-      <SentimentView v-else-if="activeKey === 'sentiment'" />
-      <ScreenView v-else-if="activeKey === 'screen'" />
-      <TourismAnalysisView v-else-if="activeKey === 'tourism'" />
+      <RuntimeView v-if="activeKey === 'runtime'" :module-key="activeKey" />
+      <OverviewView v-else-if="activeKey === 'overview'" :module-key="activeKey" />
+      <KnowledgeView v-else-if="activeKey === 'knowledge'" :module-key="activeKey" />
+      <AvatarView v-else-if="activeKey === 'avatar'" :module-key="activeKey" />
+      <SentimentView v-else-if="activeKey === 'sentiment'" :module-key="activeKey" />
+      <ScreenView v-else-if="activeKey === 'screen'" :module-key="activeKey" />
+      <TourismAnalysisView v-else-if="activeKey === 'tourism'" :module-key="activeKey" />
       <AuxiliaryView
         v-else
+        :module-key="activeKey"
         :mode="
           activeKey === 'conversation'
             ? 'conversation'

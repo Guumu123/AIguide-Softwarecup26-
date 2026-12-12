@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // 知识库管理页：加载文档/FAQ、执行检索测试、上传和删除知识资料。
 import { ElMessage, ElMessageBox } from "element-plus";
-import { onMounted, ref } from "vue";
+import { ref } from "vue";
 import {
   deleteFaq,
   deleteKnowledge,
@@ -10,7 +10,10 @@ import {
   saveFaq,
   uploadKnowledge
 } from "../api";
+import { usePageRefresh } from "../refresh";
 import type { KnowledgeData } from "../types";
+
+const props = defineProps<{ moduleKey: string }>();
 
 const data = ref<KnowledgeData>();
 const loading = ref(true);
@@ -170,7 +173,7 @@ async function removeFaq(row: KnowledgeData["faqs"][number]) {
   }
 }
 
-onMounted(load);
+usePageRefresh(() => props.moduleKey, load);
 </script>
 
 <template>

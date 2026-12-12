@@ -2,13 +2,14 @@
 // 辅助分析页：复用同一组件展示对话管理、感受度摘要或路线效果。
 import type { EChartsOption } from "echarts";
 import { ElMessage } from "element-plus";
-import { computed, onMounted, ref, watch } from "vue";
+import { computed, ref } from "vue";
 import {
   getConversations,
   getRouteAnalytics,
   getSentiment
 } from "../api";
 import EChart from "../components/EChart.vue";
+import { usePageRefresh } from "../refresh";
 import type {
   Conversation,
   RouteAnalytics,
@@ -17,6 +18,7 @@ import type {
 
 const props = defineProps<{
   mode: "conversation" | "insight" | "route";
+  moduleKey: string;
 }>();
 
 const loading = ref(true);
@@ -68,8 +70,8 @@ async function load() {
   }
 }
 
-watch(() => props.mode, load);
-onMounted(load);
+// mode 与 moduleKey 同步变化，换页重新取数由刷新通道统一处理。
+usePageRefresh(() => props.moduleKey, load);
 </script>
 
 <template>

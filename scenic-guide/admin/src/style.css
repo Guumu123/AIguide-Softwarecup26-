@@ -159,7 +159,16 @@ nav small {
 .head-actions {
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
+  justify-content: flex-end;
   gap: 10px;
+}
+
+/* 刷新按钮旁的上次刷新时间提示 */
+.refresh-hint {
+  color: var(--muted);
+  font-size: 13px;
+  white-space: nowrap;
 }
 
 .page-stack {

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // 游客运营分析页：筛选历史样例数据，并展示 KPI、趋势、景点、消费和客群。
 import type { EChartsOption } from "echarts";
-import { computed, onMounted, reactive, ref, watch } from "vue";
+import { computed, reactive, ref, watch } from "vue";
 import {
   getTourismAttractions,
   getTourismMeta,
@@ -13,6 +13,7 @@ import {
 } from "../api";
 import EChart from "../components/EChart.vue";
 import MetricCard from "../components/MetricCard.vue";
+import { markRefreshed, usePageRefresh } from "../refresh";
 import type {
   Kpi,
   TourismAttractions,
@@ -24,6 +25,8 @@ import type {
   TourismSpending,
   TourismTrend
 } from "../types";
+
+const props = defineProps<{ moduleKey: string }>();
 
 const meta = ref<TourismMeta>();
 const overview = ref<TourismOverview>();
@@ -131,7 +134,9 @@ async function loadMeta() {
 function scheduleLoad() {
   // 筛选连续变化时延迟 300 ms，避免每输入一次就发起请求。
   window.clearTimeout(timer);
-  timer = window.setTimeout(loadAll, 300);
+  timer = window.setTimeout(() => {
+    void loadAll().then(() => markRefreshed(props.moduleKey));
+  }, 300);
 }
 
 function resetFilters() {
@@ -146,10 +151,13 @@ function resetFilters() {
 
 watch(filters, scheduleLoad, { deep: true });
 
-onMounted(async () => {
+async function load() {
+  // 加载筛选项与分析数据；首次进入与右上角刷新走同一条路径。
   await loadMeta();
   await loadAll();
-});
+}
+
+usePageRefresh(() => props.moduleKey, load);
 
 const kpis = computed<Kpi[]>(() => {
   if (!overview.value) return [];

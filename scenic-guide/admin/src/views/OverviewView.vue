@@ -1,11 +1,14 @@
 <script setup lang="ts">
 // 数据总览页：展示关键指标、服务趋势、热门问题和最近对话。
 import type { EChartsOption } from "echarts";
-import { computed, onMounted, ref } from "vue";
+import { computed, ref } from "vue";
 import { getOverview } from "../api";
 import EChart from "../components/EChart.vue";
 import MetricCard from "../components/MetricCard.vue";
+import { usePageRefresh } from "../refresh";
 import type { OverviewData } from "../types";
+
+const props = defineProps<{ moduleKey: string }>();
 
 const data = ref<OverviewData>();
 const loading = ref(true);
@@ -68,8 +71,10 @@ const trendOption = computed<EChartsOption>(() => ({
   ]
 }));
 
-onMounted(async () => {
-  // 首次加载总览数据，失败时在页面上显示错误信息。
+async function load() {
+  // 加载总览数据；首次进入与右上角刷新走同一条路径。
+  loading.value = true;
+  error.value = "";
   try {
     data.value = await getOverview();
   } catch (reason) {
@@ -77,7 +82,9 @@ onMounted(async () => {
   } finally {
     loading.value = false;
   }
-});
+}
+
+usePageRefresh(() => props.moduleKey, load);
 </script>
 
 <template>

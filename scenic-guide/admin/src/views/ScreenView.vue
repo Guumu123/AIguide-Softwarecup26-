@@ -2,10 +2,13 @@
 // 数据大屏：展示实时 KPI、小时服务趋势、热门问题和最近对话。
 import type { EChartsOption } from "echarts";
 import { ElMessage } from "element-plus";
-import { computed, onMounted, ref } from "vue";
+import { computed, ref } from "vue";
 import { getDashboard } from "../api";
 import EChart from "../components/EChart.vue";
+import { usePageRefresh } from "../refresh";
 import type { DashboardData } from "../types";
+
+const props = defineProps<{ moduleKey: string }>();
 
 const data = ref<DashboardData>();
 const loading = ref(true);
@@ -53,8 +56,9 @@ const hourlyOption = computed<EChartsOption>(() => ({
   ]
 }));
 
-onMounted(async () => {
-  // 页面加载时拉取大屏聚合数据。
+async function load() {
+  // 拉取大屏聚合数据；首次进入与右上角刷新走同一条路径。
+  loading.value = true;
   try {
     data.value = await getDashboard();
   } catch (error) {
@@ -62,7 +66,9 @@ onMounted(async () => {
   } finally {
     loading.value = false;
   }
-});
+}
+
+usePageRefresh(() => props.moduleKey, load);
 </script>
 
 <template>

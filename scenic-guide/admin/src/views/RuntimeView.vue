@@ -66,6 +66,9 @@
 // 运行控制页：承接原桌面控制台的服务启停能力，并提供数字人启动入口。
 import { computed, onMounted, onUnmounted, ref } from "vue";
 import { getAudit, writeAudit } from "../api";
+import { markRefreshed, usePageRefresh } from "../refresh";
+
+const props = defineProps<{ moduleKey: string }>();
 
 type ServiceItem = {
   key: string;
@@ -185,9 +188,15 @@ async function openDigitalHuman() {
   }
 }
 
-onMounted(async () => {
-  await refresh();
-  timer = window.setInterval(refresh, 5000);
+usePageRefresh(() => props.moduleKey, refresh);
+
+onMounted(() => {
+  // 每 5 秒轮询一次服务状态，并把最后加载时间同步到「上次刷新」。
+  timer = window.setInterval(() => {
+    void refresh()
+      .then(() => markRefreshed(props.moduleKey))
+      .catch(() => undefined);
+  }, 5000);
 });
 
 onUnmounted(() => {

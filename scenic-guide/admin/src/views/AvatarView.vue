@@ -1,9 +1,12 @@
 <script setup lang="ts">
 // 数字人形象页：编辑皮套、音色、语速和讲解风格，并持久化到 SQLite。
 import { ElMessage } from "element-plus";
-import { onMounted, reactive, ref } from "vue";
+import { reactive, ref } from "vue";
 import { getAvatar, saveAvatar } from "../api";
+import { usePageRefresh } from "../refresh";
 import type { AvatarProfile } from "../types";
+
+const props = defineProps<{ moduleKey: string }>();
 
 const loading = ref(true);
 const saving = ref(false);
@@ -52,8 +55,9 @@ async function save() {
   }
 }
 
-onMounted(async () => {
-  // 首次进入页面时读取当前形象配置。
+async function load() {
+  // 读取当前形象配置；首次进入与右上角刷新走同一条路径。
+  loading.value = true;
   try {
     const response = await getAvatar();
     source.value = response.source;
@@ -63,7 +67,9 @@ onMounted(async () => {
   } finally {
     loading.value = false;
   }
-});
+}
+
+usePageRefresh(() => props.moduleKey, load);
 </script>
 
 <template>
