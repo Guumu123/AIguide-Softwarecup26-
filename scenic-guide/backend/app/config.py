@@ -56,6 +56,13 @@ class Settings:
     omni_voice: str = os.getenv("QWEN_OMNI_VOICE", "Tina")
     omni_audio_format: str = os.getenv("QWEN_OMNI_AUDIO_FORMAT", "pcm")
     max_audio_bytes: int = int(os.getenv("MAX_AUDIO_BYTES", str(8 * 1024 * 1024)))
+    # 检索结果缓存：同一问题在知识库未变更期间复用 Dify 结果，缩短首音频链路。
+    retrieval_cache_ttl: float = float(os.getenv("RETRIEVAL_CACHE_TTL", "300"))
+    retrieval_cache_size: int = int(os.getenv("RETRIEVAL_CACHE_SIZE", "64"))
+    # 启动预热：提前打通 DashScope 连接与模型路由，消除首次请求的长尾延迟。
+    omni_warmup_enabled: bool = os.getenv(
+        "OMNI_WARMUP_ENABLED", "1"
+    ).strip().lower() not in {"0", "false", "no", "off"}
 
     dify_base_url: str = os.getenv(
         "DIFY_BASE_URL", "http://127.0.0.1/v1"

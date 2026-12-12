@@ -15,7 +15,7 @@ from app.config import settings
 from app.models.admin import AvatarUpdate, FaqUpsert, RetrieveRequest
 from app.services.auth import require_admin
 from app.services.dify import DifyNotConfigured, dify
-from app.services.retrieval import retrieve
+from app.services.retrieval import invalidate_cache, retrieve
 from app.services.store import store
 
 
@@ -357,6 +357,8 @@ async def knowledge_upload(
         store.mark_document_error(document["id"], str(exc))
         document = store.get_document(document["id"]) or document
         warning = f"文档已保存到本地索引，但提交 Dify 失败：{exc}"
+    # 知识库已变化，旧的检索结果不再适用。
+    invalidate_cache()
     return {
         "source": _source(persisted=True, dify_used=bool(provider_doc_id)),
         "doc_type": doc_type,
@@ -389,6 +391,7 @@ async def knowledge_delete(document_id: str) -> dict:
     deleted = store.delete_document(document_id)
     if not deleted and not provider_doc_id:
         raise HTTPException(status_code=404, detail="文档不存在")
+    invalidate_cache()
     return {
         "source": _source(persisted=bool(store.list_documents())),
         "deleted": document_id,
@@ -404,6 +407,7 @@ async def knowledge_faq_create(request: FaqUpsert) -> dict:
         scenic_area="灵山胜境",
         **request.model_dump(),
     )
+    invalidate_cache()
     return {"source": "local-db", "faq": faq}
 
 
@@ -417,6 +421,7 @@ async def knowledge_faq_update(faq_id: str, request: FaqUpsert) -> dict:
     )
     if not faq:
         raise HTTPException(status_code=404, detail="FAQ 不存在")
+    invalidate_cache()
     return {"source": "local-db", "faq": faq}
 
 
@@ -425,6 +430,7 @@ async def knowledge_faq_delete(faq_id: str) -> dict:
     """删除指定 FAQ。"""
     if not store.delete_faq(faq_id):
         raise HTTPException(status_code=404, detail="FAQ 不存在")
+    invalidate_cache()
     return {"source": "local-db", "deleted": faq_id}
 
 

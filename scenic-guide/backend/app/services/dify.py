@@ -12,6 +12,7 @@ import httpx
 
 from app.config import settings
 from app.models.schemas import Citation
+from app.services.http_client import shared_client
 
 
 class DifyNotConfigured(RuntimeError):
@@ -66,10 +67,11 @@ class DifyAdapter:
             "Content-Type": "application/json",
         }
         url = f"{self.base_url}/datasets/{self.dataset_id}/retrieve"
-        async with httpx.AsyncClient(timeout=20.0) as client:
-            response = await client.post(url, headers=headers, json=payload)
-            _raise_for_status(response)
-            body = response.json()
+        # 复用长连接，避免每轮检索都重新握手；共享客户端由应用退出时统一关闭。
+        client = shared_client("dify", httpx.Timeout(20.0, connect=10.0))
+        response = await client.post(url, headers=headers, json=payload)
+        _raise_for_status(response)
+        body = response.json()
 
         citations: list[Citation] = []
         for record in body.get("records", []):

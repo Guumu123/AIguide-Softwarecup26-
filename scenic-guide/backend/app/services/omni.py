@@ -7,17 +7,40 @@
 from __future__ import annotations
 
 import base64
+import io
 import json
+import wave
 from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
 from dataclasses import dataclass
 
 import httpx
 
 from app.config import settings
+from app.services.http_client import shared_client
+
+
+def _silent_wav(milliseconds: int = 120) -> bytes:
+    """构造一段极短静音 WAV，用于预热音频输入分支。"""
+    rate = 16000
+    frames = rate * milliseconds // 1000
+    buffer = io.BytesIO()
+    with wave.open(buffer, "wb") as wav:
+        wav.setnchannels(1)
+        wav.setsampwidth(2)
+        wav.setframerate(rate)
+        wav.writeframes(b"\x00\x00" * frames)
+    return buffer.getvalue()
 
 
 class OmniNotConfigured(RuntimeError):
     pass
+
+
+@asynccontextmanager
+async def _client_scope(timeout: httpx.Timeout):
+    """产出复用的上游客户端，请求结束后归还连接而不是关闭客户端。"""
+    yield shared_client("dashscope", timeout)
 
 
 class OmniUpstreamError(RuntimeError):
@@ -49,6 +72,30 @@ class OmniAdapter:
         """仅检查是否配置了 Key；不发起真实网络请求。"""
         return bool(self.api_key)
 
+    async def warmup(self) -> bool:
+        """预热上游：打通连接、模型路由与音频输入分支。
+
+        DashScope 的首次请求要额外承担冷启动（实测可达数秒），预热后
+        第一轮真实问答的延迟与后续轮次一致。
+        """
+        if not self.api_key:
+            return False
+        ok = False
+        try:
+            async for _ in self._stream_chat(
+                [{"role": "user", "content": "hi"}],
+                with_audio=False,
+            ):
+                ok = True
+        except Exception:  # noqa: BLE001
+            ok = False
+        try:
+            await self.transcribe_audio(_silent_wav())
+            ok = True
+        except Exception:  # noqa: BLE001
+            pass
+        return ok
+
     def _headers(self) -> dict[str, str]:
         if not self.api_key:
             raise OmniNotConfigured("DASHSCOPE_API_KEY is not configured")
@@ -59,8 +106,9 @@ class OmniAdapter:
 
     async def _stream(self, payload: dict) -> AsyncIterator[dict]:
         """读取 DashScope 的 SSE 数据行并逐个解析为 JSON 事件。"""
+        # 复用长连接：转写与生成两次上游调用共用一条 TCP/TLS，省掉每轮握手。
         timeout = httpx.Timeout(90.0, connect=10.0)
-        async with httpx.AsyncClient(timeout=timeout) as client:
+        async with _client_scope(timeout) as client:
             async with client.stream(
                 "POST",
                 f"{self.base_url}/chat/completions",

@@ -4,14 +4,50 @@
 OpenAI 兼容接口放在 /v1 下供数字人底座调用。
 """
 
+import asyncio
+import logging
+from contextlib import asynccontextmanager
+
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.api import admin, admin_auth, chat, health, openai_compat, public, session, tourism
+from app.api.health import mark_upstream_warmup
 from app.config import settings
+from app.services.http_client import close_clients
+from app.services.omni import omni
 
 
-app = FastAPI(title="Scenic Guide Omni Gateway", version="0.1.0")
+logger = logging.getLogger(__name__)
+
+
+async def _warmup_upstream() -> None:
+    """后台预热 DashScope，消除首次真实问答的冷启动长尾。"""
+    if not settings.omni_warmup_enabled or not omni.api_key:
+        logger.info("upstream warmup skipped")
+        return
+    started = asyncio.get_running_loop().time()
+    ok = await omni.warmup()
+    mark_upstream_warmup(ok)
+    logger.info(
+        "upstream warmup %s in %.0f ms",
+        "ok" if ok else "failed",
+        (asyncio.get_running_loop().time() - started) * 1000,
+    )
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    """启动时预热上游连接，退出时释放复用的长连接。"""
+    task = asyncio.create_task(_warmup_upstream())
+    try:
+        yield
+    finally:
+        task.cancel()
+        await close_clients()
+
+
+app = FastAPI(title="Scenic Guide Omni Gateway", version="0.1.0", lifespan=lifespan)
 # 允许本地管理后台、桌面应用（app:// 协议）和数字人前端跨端口访问网关。
 app.add_middleware(
     CORSMiddleware,

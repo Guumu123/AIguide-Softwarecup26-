@@ -14,6 +14,9 @@ class HealthResponse(BaseModel):
     storage: Literal["sqlite"] = "sqlite"
     local_documents: int = 0
     local_turns: int = 0
+    # 检索缓存条目数：> 0 表示当前有可复用的 Dify 检索结果。
+    retrieval_cache_entries: int = 0
+    upstream_warmup: bool = False
 
 
 class ChatRequest(BaseModel):

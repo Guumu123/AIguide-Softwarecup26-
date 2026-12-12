@@ -13,6 +13,8 @@ os.environ["GUIDE_DB_PATH"] = ":memory:"
 os.environ["LOCAL_KNOWLEDGE_DIR"] = str(TEST_ROOT / "knowledge")
 os.environ["DIFY_API_KEY"] = ""
 os.environ["DIFY_DATASET_ID"] = ""
+# 测试不触发上游预热，避免真实网络调用。
+os.environ["OMNI_WARMUP_ENABLED"] = "0"
 
 
 @pytest.fixture(autouse=True)
