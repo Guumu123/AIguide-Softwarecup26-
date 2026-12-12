@@ -115,6 +115,33 @@ digital-human\.venv\Scripts\python.exe scenic-guide\eval\mic_e2e.py `
 `conversation_turn`（`input_mode=voice`）。`--keep-open` 用于在收到首包后继续保持连接，避免
 服务端把该轮记为 `interrupted=1`。链路口径与实测结果见 `技术文档/02_语音交互与Live2D专项设计.md` §4.7。
 
+### 逐包解码与整轮收尾（`mic_e2e_probe.py`）
+
+`mic_e2e_probe.py` 在 `mic_e2e.py` 协议的基础上多打印两件事：每个 `audio` 包解出的 WAV 头
+（采样率 / 声道 / 位宽 / 帧数 / 时长），以及整轮的时间线。它不会在收到首包后立刻断开，
+而是等「静默 N 秒」后收尾，让网关侧那一轮正常走完并落库（`interrupted=0`）：
+
+```powershell
+digital-human\.venv\Scripts\python.exe scenic-guide\eval\mic_e2e_probe.py `
+  --wav scenic-guide\eval\p0_audio\q001.wav --idle-seconds 5
+```
+
+首包 b64len=19260 表示桥接首批 300 ms（24 kHz 单声道 16 bit），后续批 32060（500 ms）、
+尾包 6460（100 ms）；回退链路的 Edge TTS 则是整段 WAV，体积与前者完全不同。
+
+### 直连网关量语音桥接时间线（`guide_stream_probe.py`）
+
+绕过数字人外壳，直接 POST 网关 `/api/chat/audio/stream`，逐条打印 SSE 事件的到达时刻，
+用于把首音频耗时拆成转写 / 检索 / 首文本 / 首音频四段：
+
+```powershell
+scenic-guide\backend\.venv\Scripts\python.exe scenic-guide\eval\guide_stream_probe.py `
+  --url http://127.0.0.1:8000/api/chat/audio/stream `
+  --wav scenic-guide\eval\p0_audio\q001.wav
+```
+
+两个探针的实测结果与口径澄清见 `技术文档/02_语音交互与Live2D专项设计.md` §4.7.5。
+
 ## 运行数字人完整链路延迟
 
 该测试使用 `digital-human` 的真实 WebSocket 链路，必须同时启动 `scenic-guide/backend`

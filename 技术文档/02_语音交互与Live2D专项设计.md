@@ -522,6 +522,143 @@ retrieval_source=dify  first_audio_ms=5643  total_ms=7806  interrupted=0
 2. **ASR 有离线兜底**。`asr/omni_asr.py` 在 Omni 失败时回退 Windows 原生离线识别（`scripts/asr_windows.ps1`），
    保证断网演示不因转写服务不可用而中断。
 
+#### 4.7.5 改进版复核（2026-12-12）
+
+> 本小节是 2026-12-12 按 §4.7 同一套方法，在**改进版桌面副本**（`D:\Desktop\AI景区导览数字人-改进版`）
+> 上复做的实测。§4.7.1–§4.7.4 是 2026-12-11 在本仓库上的记录，正文不改写；
+> 本小节只补充改进版数据、口径澄清与两条新增发现。
+
+复核对象与本仓库的关系：副本与本仓库同为提交 `484efdd`，`scenic-guide/.env` 的 19 项配置逐项一致
+（密钥按指纹比对），业务源码无差异；差异只在运行态——副本自带 venv、Dify 数据卷和独立的 `guide.db` 历史。
+因此本小节测的是**同一份代码在改进版运行态上的行为**。
+
+复核环境：副本内源码导航器自检 `Nav items 21 / Problems 0 / SELF-TEST OK`，锚点
+`guide_speech.py:334`、`chat.py:158`、`store.py:291` 在副本中同样命中；Dify 15 个容器全部 Up，
+nginx 访问 `http://127.0.0.1/` 返回 200；网关 8000 与数字人 12393 由副本自带 venv 启动。
+
+**复现脚本**
+
+| 脚本 | 作用 |
+|---|---|
+| `scenic-guide/eval/mic_e2e.py` | 浏览器协议级投喂（§4.7.3 口径，原样保留） |
+| `scenic-guide/eval/mic_e2e_probe.py` | 增强版：逐包解码 WAV 头、等整轮收尾，区分桥接分批与回退整段 |
+| `scenic-guide/eval/guide_stream_probe.py` | 绕过数字人外壳，直连网关 `/api/chat/audio/stream` 量时间线 |
+| `digital-human/scripts/run_avatar_latency.py` | 首音频正式验收口径（30 次，见 `10_数字人5秒验收实施报告.md`） |
+
+##### 实测一：浏览器侧（`mic_e2e_probe.py`，样本 `scenic-guide/eval/p0_audio/q001.wav`）
+
+下表时刻均从**投喂第一片**起算，与 §4.7.3 的客户端口径一致：
+
+| 事件 | 时刻 | 说明 |
+|---|---:|---|
+| 投喂完成 | 2792 ms | 26 片 / 82176 B / 16 kHz，按前端 100 ms 分片节奏 |
+| `user-input-transcription` | 5008 ms | 「灵山大佛通高多少米？」 |
+| 首个 `full-text` 增量 | 5956 ms | 「灵」 |
+| 首个 `audio` 包 | 8363 ms | b64len=19260，WAV 24 kHz / 单声道 / 16 bit，7200 帧 = 300 ms（首批） |
+| 后续 24 个 `audio` 包 | 8450–8716 ms | b64len=32060，12000 帧 = 500 ms（后续批） |
+| 尾包 | 8786 ms | b64len=6460，2400 帧 = 100 ms |
+| `backend-synth-complete` | 8787 ms | 整轮收尾 |
+
+合计 26 个音频包 / 12400 ms 音频。完整答案：「灵山大佛通高是 88 米，其中佛体 79 米、莲花瓣 9 米。
+如果您问的是含台基的总高度，则是 101.5 米。需要我帮您介绍其他景点吗？」
+
+##### 实测二：网关侧直连（`guide_stream_probe.py`，同一 WAV 两次）
+
+| 事件 | 第 1 次 | 第 2 次 |
+|---|---:|---:|
+| `transcript` | 1835 ms | 1934 ms |
+| `retrieval`（source=dify，3 条引用） | 2199 ms | 2280 ms |
+| 首个 `text.delta` | 2806 ms | — |
+| 首个 `audio.chunk`（PCM 24 kHz，b64len=20480） | 5074 ms | 5808 ms |
+| `done.first_audio_ms` / `done.total_ms` | 4878 / 5220 ms | 5612 / 5979 ms |
+
+##### 落库与检索证据
+
+改进版 `scenic-guide/var/guide.db` 的 `conversation_turn`：
+
+| id | turn_id | input_mode | retrieval_source | first_audio_ms | total_ms | interrupted | citations |
+|---|---|---|---|---:|---:|---:|---|
+| 732 | probe-turn-… | voice | dify | 4878 | 5220 | 0 | 1298 字符 |
+| 733 | avatar-2f6c90a5ad8d | voice | dify | 4987 | 5233 | 0 | 1298 字符 |
+| 734 | avatar-24df4acd3082 | voice | dify | 5421 | 5839 | 0 | 1298 字符 |
+
+`model` 均为 `qwen3.5-omni-flash`，引用首条为「灵山大佛高度口径 …」。Dify nginx 访问日志同步出现
+`POST /v1/datasets/a1516dbb-34dd-402e-9edb-dc12a2489353/retrieve` 200 7818（02:42:57 / 02:43:30 / 02:44:43 三次），
+说明检索确实落到向量库而非本地回退。
+
+**不落盘复核**：2026-12-12 10:30 之后整个副本没有新增任何 `.wav` / `.pcm` / `.mp3` 文件；
+`scenic-guide/var/` 下只有 `guide.db`（+ WAL）与知识库文件；`conversation_turn` 没有音频列
+（只有整数 `first_audio_ms`），`avatar_profile.voice_id` / `voice_speed` 是 TTS 音色参数。与 §4.7.2 一致。
+
+##### 首音频的三种口径
+
+同一轮里三个起算点给出的数不同，引用时必须写明口径：
+
+| 口径 | 本次实测 | 起算点 |
+|---|---|---|
+| 网关 `conversation_turn.first_audio_ms` | 4878 / 4987 / 5421 ms | 收到整段 WAV |
+| 网关 SSE 首个 `audio.chunk` | 5074 / 5808 ms | 同一请求起点 |
+| 客户端观测（`mic_e2e_probe.py`） | 8363 ms | 投喂第一片（含约 2792 ms 说话时间） |
+
+正式验收用的是第四种口径：`digital-human/scripts/run_avatar_latency.py` 以
+「发送第一个 WAV 分片 → 收到第一个合法 RIFF/WAVE」计时。
+
+##### 正式验收口径复测（改进版，2026-12-12）
+
+同一脚本、同一参数（30 次、预热 1 次、间隔 1.5 s、`--retries 0`）、输入 `logs/demo/asr_test_16k.wav`：
+
+| 指标 | 2026-11-20 源仓库（`10` 文档） | 2026-12-12 改进版 |
+|---|---:|---:|
+| 成功 | 30 / 30 | 30 / 30（无重试、无失败） |
+| P50 | 2682.6 ms | **4915.7 ms** |
+| P95 | 3108.6 ms | **6043.7 ms** |
+| 最大 | 4040.4 ms | 6095.5 ms |
+| 平均 | 2752.6 ms | 4860.0 ms |
+| 低于 5000 ms | 是（`meets_target=true`） | **否**（`meets_target=false`） |
+
+报告见 [`avatar-latency-improved-20261212.json`](../scenic-guide/eval/reports/avatar-latency-improved-20261212.json)，
+首个 WAV 见 [`avatar-first-audio-improved-20261212.wav`](../scenic-guide/eval/reports/avatar-first-audio-improved-20261212.wav)。
+
+两次数据同脚本、同参数、同口径且代码同源，差异来自上游时延：本次 30 次里有 3 次落在 2893–2990 ms，
+与 11-20 水平一致，其余 27 次落在 4501–6096 ms。因此**5 秒验收结论必须以答辩当天的实测数据陈述**，
+不能直接沿用 11-20 的 P95。
+
+##### 新增发现 1：8 秒首音频窗口是硬超时，命中即降级
+
+`guide_speech.py` 的 `GuideSpeechSettings.first_audio_timeout` 默认 8.0 s（环境变量
+`GUIDE_AUDIO_FIRST_AUDIO_TIMEOUT`），从桥接发起时开始计时，窗口内没有可播放音频就抛错。
+改进版第一轮实测正好命中这个超时：
+
+```text
+10:38:19  桥接发起（mic-audio-end 之后）
+10:38:27  WARNING guide_speech.stream_guide_audio:523 | Guide audio stream failed: TimeoutError:
+10:38:27  WARNING single_conversation.process_single_conversation:112 | Guide bridge did not produce audio, using staged fallback: TimeoutError:
+10:38:27  INFO    single_conversation:210 | User input: 灵山大佛通高多少米？
+```
+
+该轮在网关侧落库为 `interrupted=1`、`answer_text` 为空、`retrieval_source=none`（id=730），
+Dify nginx 侧对应 `499`（客户端提前断开检索请求）；随后由回退链路（本地 ASR + 网关文本问答 + Edge TTS）接管，
+答案改以 **text 轮次**落库（id=731，`session_id=open-llm-vtuber`）。触发原因是网关首轮 ASR 约 7 s 才返回，
+而热态复测为 1.8–1.9 s。
+
+**结论：首轮演示前必须先预热一次**，否则用户第一次开口就会走降级路径，首音频也变成整段 TTS 一次性下发。
+本小节其余数据均取自预热后的热态轮次。
+
+##### 新增发现 2：两个首包 b64len 不是同一来源
+
+- `19260` = 桥接首批 300 ms（24 kHz / 单声道 / 16 bit，7200 帧 + 44 字节 WAV 头），热态轮次与
+  2026-12-11 源仓库实测一致，后续批 32060、尾包 6460；
+- `198204` = 回退链路 Edge TTS 的整段 WAV，出现在 10:38 那一轮降级中。
+
+两者不构成「改进版行为变化」，引用前必须先说明走的是哪条链路。
+
+##### 本轮限制
+
+1. 用协议级脚本模拟浏览器麦克风（协议与前端真实协议一致），未在真实浏览器里复跑；
+2. 数字人前端为构建产物（`frontend/assets/`），第一跳「浏览器侧 Silero VAD 断句」沿用 §4.7.4 的既有结论，
+   本轮未重新核对 bundle；
+3. 每轮只采样 1–2 次，未做多次分布统计（正式分布见上表 30 次口径）。
+
 ---
 
 ## 5. Live2D
