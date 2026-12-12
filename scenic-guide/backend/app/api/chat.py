@@ -7,6 +7,7 @@
 import base64
 import asyncio
 import json
+import logging
 import time
 
 from fastapi import APIRouter, File, Form, HTTPException, UploadFile
@@ -17,6 +18,9 @@ from app.models.schemas import ChatRequest, ChatResponse, TranscriptionResponse
 from app.services.omni import OmniNotConfigured, OmniUpstreamError, omni
 from app.services.retrieval import retrieve
 from app.services.store import store
+
+
+logger = logging.getLogger(__name__)
 
 
 router = APIRouter()
@@ -183,10 +187,15 @@ async def chat_audio_stream(
         answer_parts: list[str] = []
         first_audio_ms: int | None = None
         seq = 0
+        # 方案 09 §8.5：路径 A 的阶段埋点，用 perf_counter 计算耗时。
+        logger.info("guide_request_start session=%s turn=%s", session_id, turn_id)
         try:
             if not question:
                 # 没有前端预先给定的文本时，先调用 Omni 做语音转写。
                 question = await omni.transcribe_audio(wav)
+                logger.info(
+                    "guide_transcript_ms=%d", round((time.perf_counter() - started) * 1000)
+                )
             yield _sse(
                 {
                     "type": "transcript",
@@ -197,6 +206,12 @@ async def chat_audio_stream(
             )
             # 转写完成后再检索，保证引用与最终问题一致。
             citations, retrieval_source = await retrieve(question)
+            logger.info(
+                "guide_retrieval_ms=%d source=%s citations=%d",
+                round((time.perf_counter() - started) * 1000),
+                retrieval_source,
+                len(citations),
+            )
             yield _sse(
                 {
                     "type": "retrieval",
@@ -212,6 +227,11 @@ async def chat_audio_stream(
             ):
                 if delta.text:
                     seq += 1
+                    if seq == 1:
+                        logger.info(
+                            "guide_first_text_ms=%d",
+                            round((time.perf_counter() - started) * 1000),
+                        )
                     answer_parts.append(delta.text)
                     yield _sse(
                         {
@@ -226,6 +246,7 @@ async def chat_audio_stream(
                     if first_audio_ms is None:
                         # 首个音频块耗时用于 5 秒语音链路验收。
                         first_audio_ms = round((time.perf_counter() - started) * 1000)
+                        logger.info("guide_first_pcm_ms=%d", first_audio_ms)
                     yield _sse(
                         {
                             "type": "audio.chunk",
@@ -237,6 +258,12 @@ async def chat_audio_stream(
                         }
                     )
             total_ms = round((time.perf_counter() - started) * 1000)
+            logger.info(
+                "guide_done_ms=%d first_audio_ms=%d total_ms=%d",
+                total_ms,
+                first_audio_ms,
+                total_ms,
+            )
             store.record_turn(
                 session_id=session_id,
                 turn_id=turn_id,

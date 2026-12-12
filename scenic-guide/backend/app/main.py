@@ -14,6 +14,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from app.api import admin, admin_auth, chat, health, openai_compat, public, session, tourism
 from app.api.health import mark_upstream_warmup
 from app.config import settings
+from app.services.dify import dify
 from app.services.http_client import close_clients
 from app.services.omni import omni
 
@@ -34,6 +35,10 @@ async def _warmup_upstream() -> None:
         "ok" if ok else "failed",
         (asyncio.get_running_loop().time() - started) * 1000,
     )
+    # 方案 09 §5.5：知识代理侧同样预热一次，避免首轮检索再吃一次冷启动。
+    if settings.dify_configured:
+        dify_ok = await dify.warmup()
+        logger.info("dify warmup %s", "ok" if dify_ok else "failed")
 
 
 @asynccontextmanager

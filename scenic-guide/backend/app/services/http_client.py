@@ -21,6 +21,13 @@ logger = logging.getLogger(__name__)
 
 _clients: dict[tuple[asyncio.AbstractEventLoop, str], httpx.AsyncClient] = {}
 
+# 方案 09 §5.5 建议的连接池参数：连接池上限 20，空闲连接保留 60 s。
+# 默认 httpx 的 keepalive_expiry 只有 5 s，跨轮问答时连接容易被回收重建。
+_LIMITS = httpx.Limits(
+    max_keepalive_connections=20,
+    keepalive_expiry=60.0,
+)
+
 
 def shared_client(name: str, timeout: httpx.Timeout) -> httpx.AsyncClient:
     """返回当前事件循环下指定上游的复用客户端；已关闭时重建。"""
@@ -28,7 +35,7 @@ def shared_client(name: str, timeout: httpx.Timeout) -> httpx.AsyncClient:
     key = (loop, name)
     client = _clients.get(key)
     if client is None or client.is_closed:
-        client = httpx.AsyncClient(timeout=timeout)
+        client = httpx.AsyncClient(timeout=timeout, limits=_LIMITS)
         _clients[key] = client
         logger.debug("opened shared http client %s", name)
     return client

@@ -159,7 +159,39 @@ async def run_once(
     }
 
 
+async def wait_for_gateway_ready(gateway: str, wait_seconds: float) -> bool:
+    """正式测速前确认网关已就绪（方案 09 §5.5）。
+
+    健康检查不通过时不要接受正式测速：上游预热未完成时，第一轮会把冷启动
+    长尾算进成绩；网关不可达时，测速只会得到无意义的失败。
+    """
+    import json
+    import urllib.error
+    import urllib.request
+
+    deadline = time.monotonic() + max(0.0, wait_seconds)
+    last_error = ""
+    while True:
+        try:
+            with urllib.request.urlopen(f"{gateway}/api/health", timeout=5) as response:
+                payload = json.loads(response.read().decode("utf-8"))
+            if payload.get("upstream_warmup"):
+                print(f"[health] gateway ready, upstream warmed up: {payload}")
+                return True
+            last_error = f"upstream_warmup={payload.get('upstream_warmup')}"
+        except (urllib.error.URLError, OSError, ValueError) as exc:
+            last_error = f"{type(exc).__name__}: {exc}"
+        if time.monotonic() >= deadline:
+            print(f"[health] gateway not ready after {wait_seconds:.0f}s: {last_error}")
+            return False
+        time.sleep(1.0)
+
+
 async def run(args: argparse.Namespace) -> int:
+    if not args.skip_health_check:
+        if not await wait_for_gateway_ready(args.gateway, args.warmup_wait):
+            print("网关健康检查未通过，按方案 09 §5.5 不接受正式测速。")
+            return 2
     audio_path = Path(args.audio)
     audio, sample_rate = load_wav(audio_path)
     results: list[dict[str, Any]] = []
@@ -297,6 +329,22 @@ def parse_args() -> argparse.Namespace:
         description="Measure digital-human avatar first-audio latency over the real WebSocket chain."
     )
     parser.add_argument("--url", default="ws://127.0.0.1:12393/client-ws")
+    parser.add_argument(
+        "--gateway",
+        default="http://127.0.0.1:8000",
+        help="网关健康检查地址，用于正式测速前的就绪守卫。",
+    )
+    parser.add_argument(
+        "--warmup-wait",
+        type=float,
+        default=30.0,
+        help="等待网关上游预热完成的秒数。",
+    )
+    parser.add_argument(
+        "--skip-health-check",
+        action="store_true",
+        help="跳过测速前的网关健康检查（仅排障时使用）。",
+    )
     parser.add_argument("--audio", required=True, help="16 kHz mono 16-bit PCM WAV")
     parser.add_argument("--runs", type=int, default=30)
     parser.add_argument("--warmup", type=int, default=1)

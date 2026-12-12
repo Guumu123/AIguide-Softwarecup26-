@@ -24,8 +24,9 @@ class FakeResponse:
 class FakeAsyncClient:
     calls: list[dict] = []
 
-    def __init__(self, *, timeout: float) -> None:
+    def __init__(self, *, timeout: float = 0.0, limits=None) -> None:
         self.timeout = timeout
+        self.limits = limits
 
     async def __aenter__(self):
         return self
@@ -67,7 +68,12 @@ def _fake_settings() -> SimpleNamespace:
 def test_retrieve_uses_hybrid_search_with_explicit_reranker(monkeypatch) -> None:
     FakeAsyncClient.calls = []
     monkeypatch.setattr(dify_module, "settings", _fake_settings())
-    monkeypatch.setattr(dify_module.httpx, "AsyncClient", FakeAsyncClient)
+    # 检索走复用长连接，这里替换连接工厂而不是全局 httpx.AsyncClient。
+    monkeypatch.setattr(
+        dify_module,
+        "shared_client",
+        lambda name, timeout: FakeAsyncClient(timeout=timeout),
+    )
 
     citations = asyncio.run(DifyAdapter().retrieve("灵山大佛有多高？", top_k=3))
 

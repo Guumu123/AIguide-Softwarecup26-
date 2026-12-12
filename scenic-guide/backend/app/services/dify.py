@@ -37,6 +37,16 @@ class DifyAdapter:
         self.api_key = settings.dify_api_key
         self.dataset_id = settings.dify_dataset_id
 
+    async def warmup(self) -> bool:
+        """预热检索分支：打通 Dify 连接与向量库/模型路由。"""
+        if not settings.dify_configured:
+            return False
+        try:
+            await self.retrieve("灵山大佛", top_k=1)
+        except Exception:  # noqa: BLE001
+            return False
+        return True
+
     async def retrieve(self, query: str, top_k: int = 4) -> list[Citation]:
         """使用混合检索和显式 Rerank 模型召回景区资料。"""
         if not settings.dify_configured:
