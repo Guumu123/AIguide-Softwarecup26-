@@ -6,6 +6,7 @@ OpenAI 兼容接口放在 /v1 下供数字人底座调用。
 
 import asyncio
 import logging
+import os
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
@@ -44,6 +45,12 @@ async def _warmup_upstream() -> None:
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     """启动时预热上游连接，退出时释放复用的长连接。"""
+    # uvicorn 只配置自己的 logger，应用 logger 走 root；不显式配置的话
+    # 阶段埋点的 INFO 记录没有 handler，会被直接丢弃。
+    logging.basicConfig(
+        level=os.getenv("LOG_LEVEL", "INFO").upper(),
+        format="%(asctime)s %(levelname)s %(name)s %(message)s",
+    )
     task = asyncio.create_task(_warmup_upstream())
     try:
         yield
