@@ -102,6 +102,13 @@ text:                 # 可选；有文本时跳过转写
 
 | 方法 | 路径 | 说明 |
 |---|---|---|
+| GET | `/api/admin/auth/status` | 管理员是否已初始化，前端据此切换“创建账号/登录”表单 |
+| POST | `/api/admin/auth/init` | 首次运行创建管理员账号 |
+| POST | `/api/admin/login` | 账号密码换取不透明会话令牌 |
+| POST | `/api/admin/logout` | 注销当前会话令牌 |
+| GET | `/api/admin/me` | 返回当前登录管理员的账号与角色 |
+| POST | `/api/admin/audit` | 写入一条管理端审计记录 |
+| GET | `/api/admin/audit` | 读取最近的审计记录 |
 | GET | `/api/admin/overview` | 关键指标、趋势、热门问题和最近对话 |
 | GET | `/api/admin/knowledge` | Dify 绑定、文档、FAQ |
 | POST | `/api/admin/knowledge/retrieve` | Top-K 检索测试 |
@@ -117,6 +124,18 @@ text:                 # 可选；有文本时跳过转写
 | GET | `/api/admin/dashboard` | 大屏指标与实时对话 |
 | GET | `/api/admin/conversations` | 对话轮次 |
 | GET | `/api/admin/routes/analytics` | 路线生成、采纳、完成和评分 |
+
+### 2.0 管理端鉴权
+
+整个网关当前共 39 条 HTTP 接口 + 1 条 WebSocket（`/ws/session`，见第 3 节）。
+
+管理端鉴权已实现：scrypt 加盐密码 + 不透明 Bearer 令牌（默认 8 小时有效），
+连续登录失败 5 次锁定 10 分钟，并写入审计日志。当前未使用 JWT，
+也未实现 operator / viewer 角色分级。
+
+除 `POST /api/admin/login`、`POST /api/admin/logout`、`GET /api/admin/auth/status`、
+`POST /api/admin/auth/init` 外，`/api/admin/*` 与 `/api/admin/tourism/*` 下的全部接口
+都要求请求头 `Authorization: Bearer <token>`；缺失、过期或已注销的令牌返回 401。
 
 ### 2.1 游客运营分析（已实现）
 

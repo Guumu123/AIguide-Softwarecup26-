@@ -19,12 +19,12 @@ Dify 已在本地完成真实部署和业务接入，不再是只有适配器、
 - 管理端 Top-K 检索返回 `source=dify`；
 - `/api/chat` 返回 `retrieval_source=dify` 和知识来源引用；
 - Dataset 文档上传、远端存在性检查、删除和本地元数据同步；
-- 启动器可检测 Dify、按需启动 Docker Desktop、执行 Compose 和停止容器；
+- 桌面应用（`scenic-guide/desktop`）检测 Dify 并按需执行 Compose；**当前未实现停止容器**（Compose 路径 `scenic-guide/infra/dify/docker/docker-compose.yaml`）；
 - Dify 故障时保留 SQLite 关键词检索回退。
 
 2026-11-20 最终验证时，Dify Compose 的 15 个容器均在运行，API、PostgreSQL、
 Redis、Weaviate 和 Sandbox 等关键服务通过健康检查；后端自动化测试为
-`18 passed`。
+`18 passed`（2026-12-11 起为 **29 项通过**，新增鉴权、锁定与审计用例）。
 
 ## 2. Dify 在本项目中的作用
 
@@ -217,6 +217,8 @@ DELETE /v1/datasets/{dataset_id}/documents/{document_id}
 - 点击“停止”执行 `docker compose stop`，不删除数据卷，也不退出 Docker Desktop；
 - “启动全部”包含 Dify，“停止全部”会先停止 Dify 再停止业务进程。
 
+**当前实现（2026-12-11）**：Dify 的检测与启动已迁入本地桌面应用的运行控制页（`scenic-guide/desktop/main.cjs`），端口探测使用 `net.connect` 连本机 `80` 端口，Compose 路径为 `scenic-guide/infra/dify/docker/docker-compose.yaml`；当前**只实现了“启动”**（`docker compose up -d`），**未实现停止 Dify 容器**——停止路径只按端口 kill 进程，不会执行 `docker compose stop`，Dify 容器会继续运行。上面“停止时执行 `docker compose stop`”是历史启动器行为。
+
 命令行入口 `start-demo.ps1` 默认执行相同步骤；用 `-SkipDify` 可跳过 Dify。
 Docker 输出和退出码写入 `logs/demo/console-dify.log`。Dify 不是知识代理的硬依赖，
 启动失败时核心服务仍继续运行，但管理后台会显示本地索引回退，不能把它当成 Dify。
@@ -345,6 +347,8 @@ cd D:\Desktop\softwarecup\scenic-guide\backend
 ```text
 18 passed, 1 warning
 ```
+
+（2026-12-11 起为 `29 passed`，新增管理员鉴权、登录锁定与审计用例。）
 
 新增测试覆盖：
 

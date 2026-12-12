@@ -137,7 +137,7 @@ namespace ScenicGuide
 
             _status.Text = "状态：未找到本地应用";
             _status.ForeColor = Color.FromArgb(190, 90, 30);
-            Append("请先在 scenic-guide" + Path.DirectorySeparatorChar + "desktop 执行 npm install，再执行 npm run build 或 npm start。");
+            Append("请先在 scenic-guide" + Path.DirectorySeparatorChar + "desktop 执行 npm install，再执行 npm run dist 或 npm start。");
         }
 
         private void OpenDesktopApp()
@@ -162,7 +162,7 @@ namespace ScenicGuide
 
                 MessageBox.Show(
                     "没有找到本地应用。" + Environment.NewLine + Environment.NewLine +
-                    "请先在 scenic-guide" + Path.DirectorySeparatorChar + "desktop 目录执行 npm install 和 npm run build，" +
+                    "请先在 scenic-guide" + Path.DirectorySeparatorChar + "desktop 目录执行 npm install 和 npm run dist，" +
                     "开发调试也可以直接执行 npm start。",
                     Program.WindowTitle,
                     MessageBoxButtons.OK,

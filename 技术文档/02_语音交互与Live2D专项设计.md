@@ -502,8 +502,9 @@ retrieval_source=dify  first_audio_ms=5643  total_ms=7806  interrupted=0
 上述延迟为单次实测值，同一命令复跑存在正常波动（复跑实测喂音频 2746 ms、首包 7744 ms，与上表同量级），
 不作为 P50/P95 指标引用。首音频的正式验收口径与分布见 `09` 与 `10` 两份文档。
 
-补充：截至 2026-12-11 20:03，`conversation_turn` 现存 539 条 `text` 与 163 条 `voice` 轮次，
-其中 147 条语音轮次带引用，说明语音链路是长期在用的既有路径，而非新搭通路。
+补充：截至 2026-12-12 快照，`conversation_turn` 现存 553 条 `text` 与 168 条 `voice` 轮次，
+其中 152 条语音轮次带引用，说明语音链路是长期在用的既有路径，而非新搭通路。
+（以上为快照时点数值，随演示使用持续增长；引用本节时须一并标注快照时点。）
 
 两处首音频口径不同：网关 `first_audio_ms` 从收到整段 WAV 起算（5643 ms），客户端观测值从投喂第一片起算，
 因此包含约 2783 ms 的说话时间（8571 ms）。答辩引用延迟时必须写明用哪个口径，两者不可直接比较。
@@ -665,7 +666,7 @@ plan_route(profile, interests, duration) -> {route, highlights}
 
 ### 7.4 会话记录补充字段
 
-现有 `conversations` 是“一问一答”表，不能直接支撑会话级手动停止、轮次追踪和大屏统计。目标结构应拆成 `conversation_session` 与 `conversation_turn`，并补充：
+以下为**目标字段清单**（历史设计），不是当前 SQLite 的实际列。早期 `conversations` 是“一问一答”表，不能直接支撑会话级手动停止、轮次追踪和大屏统计；目标结构应拆成 `conversation_session` 与 `conversation_turn`，并补充：
 
 - `session_id`、`turn_id`；
 - `asr_text`、`asr_confidence`；
@@ -676,6 +677,9 @@ plan_route(profile, interests, duration) -> {route, highlights}
 - `error_code`、`fallback_path`。
 
 这些字段用于体验分析和问题排查；本期不据此宣称全双工。`first_audio_ms` 如无法稳定采集可留空，不作为验收门槛。
+
+当前 SQLite `conversation_turn` 的实际列为：`id`、`session_id`、`turn_id`、`input_mode`、`user_text`、`answer_text`、`citations_json`、`retrieval_source`、`final_emotion`、`emotion_score`、`model`、`first_audio_ms`、`total_ms`、`interrupted`、`error_code`、`created_at`。
+即：目标清单中的 `asr_text`、`asr_confidence`、`retrieved_record_ids`、`llm_model`、`tts_voice`、`interrupt_reason`、`fallback_path` **尚未落地**——语音转写文本写入 `user_text`，模型名写入 `model`，引用写入 `citations_json`，打断只置 `interrupted`。
 
 ---
 

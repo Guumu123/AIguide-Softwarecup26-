@@ -41,7 +41,7 @@
                   ├─ Qwen3-Omni 文本生成（配置 Key 时）
                   └─ 对话轮次写入 SQLite
                          │
-                管理后台（127.0.0.1:5174）
+                管理后台（桌面模式：应用内窗口 app://scenic；开发模式：127.0.0.1:5174）
                   ├─ 知识文档与 FAQ
                   ├─ 数字人形象记录
                   ├─ 游客感受度
@@ -49,13 +49,14 @@
                   ├─ 数据大屏与对话记录
                   └─ 路线效果分析
                          │
-                 SQLite tourism_* / fact_* / dim_* / ads_*
+                 SQLite tourism_* / fact_* / dim_* / ads_* / dq_*（实测 11 张表）
                   ← 本地 ETL（游客行为 Excel，可选 Hive 演示）
 ```
 
 桌面入口 `景区导览数字人后台.exe` 位于上述三个服务之上，现已瘦身为只负责拉起本地桌面应用
 （`scenic-guide/desktop`）；端口检测、服务启停、打开页面和收集日志都迁入应用内的「运行控制」页，
-不改变业务链路。只打开数字人时可使用 `打开数字人.lnk`。
+不改变业务链路。桌面模式下管理台在应用内窗口（`app://scenic`）加载，5174 只是开发模式的 vite 端口。
+只打开数字人时可使用 `打开数字人.lnk`。
 设计与排障说明见
 [`技术文档/05_演示启动器与运行控制.md`](../../技术文档/05_演示启动器与运行控制.md)。
 
@@ -103,11 +104,12 @@ OpenAI 兼容接口的 `qwen3.5-omni-flash`。
 游客行为 Excel
   → 本地流式 ETL / 可选 Hive
   → fact_tourism_visit + dim_attraction + ADS（含总览） + 质量报告
-  → SQLite tourism_* / fact_* / dim_* / ads_* 表
+  → SQLite tourism_* / fact_* / dim_* / ads_* / dq_* 表（实测 11 张表）
   → /api/admin/tourism/*
   → Vue“游客运营分析”页面
 ```
 
+- 表类别覆盖 `tourism_*`、`fact_*`、`dim_*`、`ads_*` 与 `dq_*`（如 `dq_tourism_quality`、`dim_date`、`dim_attraction_content_variant`），实测 11 张表。
 - 数据范围是 2025-01-01 至 2025-12-31 的历史样例，不是实时数据。
 - 记录数、游客数、次均消费、2–5 分满意度和景点样本量必须同时展示。
 - 景点长文本只存在维表，事实表不保存 `attraction_content` 或 `user_nickname`。

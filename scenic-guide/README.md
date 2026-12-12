@@ -11,7 +11,7 @@
 | 数字人 | `digital-human/` | http://127.0.0.1:12393 | Live2D、文字/半双工语音对话、字幕、手动打断、播报 |
 | 知识库 | `infra/dify/` | http://127.0.0.1 | 文档解析、分块、Embedding、混合检索与 Rerank |
 | 知识代理 | `scenic-guide/backend/` | http://127.0.0.1:8000 | OpenAI 兼容接口、本地知识检索、Qwen3-Omni 适配 |
-| 管理后台 | `scenic-guide/admin/` | http://127.0.0.1:5174 | 知识库、FAQ、形象配置、感受度、数据大屏 |
+| 管理后台 | `scenic-guide/admin/` | http://127.0.0.1:5174（开发模式端口；桌面模式下管理台是应用内窗口 `app://scenic`） | 知识库、FAQ、形象配置、感受度、数据大屏 |
 
 数字人页面使用 Open-LLM-VTuber 自带 Web 前端和 `deepfish`（DeepFish 大肥鱼）
 Live2D 皮套。模型仅用于课程设计和非商业演示，不得二次分发。
@@ -26,8 +26,8 @@ Live2D 皮套。模型仅用于课程设计和非商业演示，不得二次分�
 - 管理后台以独立窗口运行；首次运行设置管理员账号，之后每次启动校验账号密码；
 - 应用内「运行控制」页提供知识网关、数字人和 Dify 的状态检测、启动/停止与日志入口；
 - 「启动数字人页面」用系统 Edge 打开 `http://127.0.0.1:12393`；
-- 管理端 `/api/admin/*` 接口都要求 `Authorization: Bearer <token>`；
-- 登录、登出、删文档、改形象与服务启停都会写入 `admin_audit_log`。
+- 除登录、初始化与登出外，管理端接口均要求 `Authorization: Bearer <token>`；
+- 登录、登出、创建管理员账号与登录失败，以及桌面应用运行控制里的服务启停、打开数字人页面会写入 `admin_audit_log`；删文档与改形象当前不写审计。
 
 “景区导览数字人后台”启动器源码与构建说明见 [`../demo-launcher/README.md`](../demo-launcher/README.md)；
 完整的设计、启停流程、日志和排障说明见
@@ -160,7 +160,7 @@ cd D:\Desktop\softwarecup\scenic-guide\backend
   --hive-dir "D:\Desktop\softwarecup\scenic-guide\var\tourism-hive"
 ```
 
-启动后台后访问 `http://127.0.0.1:5174/`，选择“游客运营分析”。如使用其他
+启动后台后访问 `http://127.0.0.1:5174/`（桌面模式下在应用内窗口打开后台），选择“游客运营分析”。如使用其他
 分析库，可在启动前设置 `TOURISM_DB_PATH`。本轮实测结果、接口证据和 CentOS 7
 集群限制见 [`eval/reports/tourism-analysis-run-20261120.md`](eval/reports/tourism-analysis-run-20261120.md)。
 
@@ -171,8 +171,16 @@ cd D:\Desktop\softwarecup\scenic-guide\backend
 .\.venv\Scripts\python.exe -m pytest -q
 
 Invoke-RestMethod http://127.0.0.1:8000/api/health
+
+# 管理端接口需要令牌：先登录，取响应里的 token 再调用
+$login = Invoke-RestMethod -Method Post `
+  -Uri http://127.0.0.1:8000/api/admin/login `
+  -ContentType 'application/json' `
+  -Body '{"username":"admin","password":"<password>"}'
+
 Invoke-RestMethod -Method Post `
   -Uri http://127.0.0.1:8000/api/admin/knowledge/retrieve `
+  -Headers @{Authorization="Bearer $($login.token)"} `
   -ContentType 'application/json' `
   -Body '{"query":"灵山大佛有多高？","top_k":4}'
 
@@ -198,7 +206,7 @@ npm run build
 | 浏览器实际扬声器首声 P50 / P95 | 4461.2 / **4953.7 ms**（10/10，文本框提交口径） |
 | 10 题语音质量回归 | 10 / 10 通过 |
 | Dify 检索 | 3 份资料 `completed`；`source=dify`；首条 88 米证据 score 0.9346 |
-| 后端自动化测试 | 18 passed |
+| 后端自动化测试 | 29 passed |
 
 评测使用 `qwen3.5-omni-flash` 和真实 DashScope 在线调用；首音频测试走真实
 16 kHz WAV 转写链路，不使用 `--text` 冒烟数据。需要区分两条链路：知识代理的

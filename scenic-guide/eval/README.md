@@ -18,8 +18,9 @@
 
 需要区分两条链路：知识代理的 2884.8 ms 只覆盖 Omni 原生音频流；数字人优化前
 走 `omni_asr + 文本回答 + Edge TTS`，P95 为 6237.3 ms。接入原生音频桥接后，
-服务端首个可播放 WAV 的 P95 为 3108.6 ms，已达到 5 秒目标；该指标不等同于
-浏览器扬声器首声，实声抽测仍需单独完成。完整结果、阶段拆分和复现命令见
+服务端首个可播放 WAV 的 P95 为 3108.6 ms，已达到 5 秒目标；浏览器文本框提交口径的
+实声抽测已完成 10/10，P95 4953.7 ms（与 `scenic-guide/README.md` 和
+`docs/02_requirements_fit.md` 同批记录一致）。完整结果、阶段拆分和复现命令见
 [`reports/REPORT.md`](reports/REPORT.md)。
 
 ## 100 题事实集
@@ -82,7 +83,7 @@ scenic-guide\backend\.venv\Scripts\python.exe scenic-guide\eval\run_latency.py `
 
 ## 运行全栈功能自检
 
-`fullstack_test.py` 覆盖全部 32 条运行接口与两个前端的构建，用于一次跑通整个系统的功能面：
+`fullstack_test.py` 覆盖全部 39 条 HTTP 接口 + 1 条 WebSocket（`/ws/session`）与两个前端的构建，用于一次跑通整个系统的功能面：
 
 ```powershell
 scenic-guide\backend\.venv\Scripts\python.exe scenic-guide\eval\fullstack_test.py

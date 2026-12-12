@@ -10,7 +10,7 @@
 ## 使用
 
 1. 双击项目根目录的 `景区导览数字人后台.exe`（或 `打开数字人.lnk`）。
-2. 窗口出现后会**自动拉起本地桌面应用**；若未成功，窗口里的“打开管理台”按钮可重试。
+2. 窗口出现后会**自动拉起本地桌面应用**；若未成功，窗口里的“打开后台”按钮可重试。
 3. 在桌面应用中完成管理员账号初始化与登录，之后即可进入看板。
 
 窗口状态说明：
@@ -18,7 +18,7 @@
 - “已找到本地应用（打包版）”：使用 `scenic-guide/desktop/dist/win-unpacked` 下的成品；
 - “已找到本地应用（开发模式）”：直接调用 `node_modules/electron` 运行；
 - “未找到本地应用”：先在 `scenic-guide/desktop` 执行 `npm install`，再执行
-  `npm run build`（打包）或 `npm start`（开发）。
+  `npm run dist`（electron-builder --dir 打包）或 `npm start`（开发）。
 
 ## 构建
 
