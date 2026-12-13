@@ -44,3 +44,6 @@ scenic-guide/infra/dify/
 
 # Local Codex build artifacts
 .codex-build/
+
+# Defense package: copies of tracked docs and the deck, kept local only
+答辩材料/
