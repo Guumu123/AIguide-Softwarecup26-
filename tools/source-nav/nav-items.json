@@ -37,7 +37,7 @@
       "5. store.py:308  复合唯一键",
       "6. store.py:534  ON CONFLICT 幂等",
       "7. 运行脚本后看 001_init.sql:3",
-      "8. 15 分钟版再点第 6 分区"
+      "8. 15 分钟版再点第 6–9 分区"
     ],
     "safeNote": "脚本成功后自动删除临时副本。",
     "shortcutHint": "快捷键：F5 运行 Fast · Esc 关闭",
@@ -53,14 +53,28 @@
       "time": "0:15–0:45",
       "items": [
         {
+          "label": "端口检测与跳过启动",
+          "path": "start-demo.ps1",
+          "line": 13,
+          "anchor": "function Get-ListenerPid {"
+        },
+        {
           "label": "启动知识代理",
           "path": "start-demo.ps1",
-          "line": 184
+          "line": 184,
+          "anchor": "-Name \"backend\""
         },
         {
           "label": "FastAPI 应用组装",
           "path": "scenic-guide/backend/app/main.py",
-          "line": 14
+          "line": 62,
+          "anchor": "app = FastAPI("
+        },
+        {
+          "label": "启动预热上游",
+          "path": "scenic-guide/backend/app/main.py",
+          "line": 26,
+          "anchor": "async def _warmup_upstream"
         }
       ]
     },
@@ -70,19 +84,34 @@
       "time": "0:45–1:25",
       "items": [
         {
+          "label": "文本问答入口",
+          "path": "scenic-guide/backend/app/api/chat.py",
+          "line": 34,
+          "anchor": "async def chat(request: ChatRequest)"
+        },
+        {
           "label": "OpenAI 兼容入口",
           "path": "scenic-guide/backend/app/api/openai_compat.py",
-          "line": 174
+          "line": 185,
+          "anchor": "@router.post(\"/chat/completions\")"
         },
         {
           "label": "Dify 优先 / 本地回退",
           "path": "scenic-guide/backend/app/services/retrieval.py",
-          "line": 15
+          "line": 89,
+          "anchor": "async def retrieve("
+        },
+        {
+          "label": "场景路由判定",
+          "path": "scenic-guide/backend/app/services/prompts.py",
+          "line": 57,
+          "anchor": "def detect_scenario("
         },
         {
           "label": "Dify Dataset 检索",
           "path": "scenic-guide/backend/app/services/dify.py",
-          "line": 39
+          "line": 50,
+          "anchor": "async def retrieve("
         }
       ]
     },
@@ -94,17 +123,32 @@
         {
           "label": "数字人 LLM 配置",
           "path": "digital-human/conf.yaml",
-          "line": 64
+          "line": 64,
+          "anchor": "llm_provider: 'openai_compatible_llm'"
+        },
+        {
+          "label": "系统提示词组装",
+          "path": "scenic-guide/backend/app/services/prompts.py",
+          "line": 80,
+          "anchor": "parts = [f\"你是"
         },
         {
           "label": "原生音频流桥接",
           "path": "digital-human/src/open_llm_vtuber/conversations/guide_speech.py",
-          "line": 334
+          "line": 334,
+          "anchor": "async def stream_guide_audio("
         },
         {
           "label": "音频流接口",
           "path": "scenic-guide/backend/app/api/chat.py",
-          "line": 158
+          "line": 162,
+          "anchor": "@router.post(\"/chat/audio/stream\")"
+        },
+        {
+          "label": "音频流阶段埋点",
+          "path": "scenic-guide/backend/app/api/chat.py",
+          "line": 195,
+          "anchor": "question = await omni.transcribe_audio(wav)"
         }
       ]
     },
@@ -116,37 +160,44 @@
         {
           "label": "SQLite 建表入口",
           "path": "scenic-guide/backend/app/services/store.py",
-          "line": 263
+          "line": 263,
+          "anchor": "def _init(self) -> None:"
         },
         {
           "label": "十张表建表起点",
           "path": "scenic-guide/backend/app/services/store.py",
-          "line": 269
+          "line": 269,
+          "anchor": "CREATE TABLE IF NOT EXISTS avatar_profile ("
         },
         {
           "label": "唯一物理外键",
           "path": "scenic-guide/backend/app/services/store.py",
-          "line": 341
+          "line": 341,
+          "anchor": "REFERENCES knowledge_document(id)"
         },
         {
           "label": "轮次逻辑关联",
           "path": "scenic-guide/backend/app/services/store.py",
-          "line": 291
+          "line": 291,
+          "anchor": "CREATE TABLE IF NOT EXISTS conversation_turn ("
         },
         {
           "label": "复合唯一键",
           "path": "scenic-guide/backend/app/services/store.py",
-          "line": 308
+          "line": 308,
+          "anchor": "UNIQUE (session_id, turn_id)"
         },
         {
           "label": "ON CONFLICT 幂等",
           "path": "scenic-guide/backend/app/services/store.py",
-          "line": 534
+          "line": 534,
+          "anchor": "ON CONFLICT(session_id, turn_id) DO UPDATE SET"
         },
         {
           "label": "目标 PostgreSQL",
           "path": "scenic-guide/db/001_init.sql",
-          "line": 3
+          "line": 3,
+          "anchor": "CREATE TABLE IF NOT EXISTS admin_user ("
         }
       ]
     },
@@ -158,17 +209,20 @@
         {
           "label": "五分钟展示路线",
           "path": "技术文档/15_五分钟源码展示路线图.md",
-          "line": 1
+          "line": 1,
+          "anchor": "# 5 分钟核心源码展示路线图"
         },
         {
           "label": "数据库主键外键导览",
           "path": "技术文档/16_数据库主键外键源码导览.md",
-          "line": 1
+          "line": 1,
+          "anchor": "# 数据库主键、外键源码导览"
         },
         {
           "label": "P0 验收指标",
           "path": "技术文档/13_P0验收实施报告.md",
-          "line": 15
+          "line": 13,
+          "anchor": "| P0-1 |"
         }
       ]
     },
@@ -180,17 +234,263 @@
         {
           "label": "桌面应用自持网关",
           "path": "scenic-guide/desktop/main.cjs",
-          "line": 254
+          "line": 254,
+          "anchor": "async function ensureBackendReady() {"
+        },
+        {
+          "label": "拉起服务进程",
+          "path": "scenic-guide/desktop/main.cjs",
+          "line": 124,
+          "anchor": "function spawnService("
         },
         {
           "label": "管理员登录与锁定",
           "path": "scenic-guide/backend/app/services/auth.py",
-          "line": 104
+          "line": 104,
+          "anchor": "def login(username: str, password: str)"
+        },
+        {
+          "label": "登录锁定判定",
+          "path": "scenic-guide/backend/app/services/auth.py",
+          "line": 117,
+          "anchor": "locked = len(stamps) >= MAX_FAILED_ATTEMPTS"
+        },
+        {
+          "label": "登录审计写入",
+          "path": "scenic-guide/backend/app/services/auth.py",
+          "line": 68,
+          "anchor": "def record_audit("
         },
         {
           "label": "管理端三表建表",
           "path": "scenic-guide/backend/app/services/store.py",
-          "line": 361
+          "line": 361,
+          "anchor": "CREATE TABLE IF NOT EXISTS admin_user ("
+        }
+      ]
+    },
+    {
+      "key": "ingest",
+      "title": "7. 数据入库与游客运营分析",
+      "time": "15 分钟版补充",
+      "items": [
+        {
+          "label": "景区资料批量入库",
+          "path": "scenic-guide/backend/scripts/import_knowledge.py",
+          "line": 17,
+          "anchor": "def main() -> None:"
+        },
+        {
+          "label": "后台知识上传接口",
+          "path": "scenic-guide/backend/app/api/admin.py",
+          "line": 320,
+          "anchor": "@router.post(\"/knowledge/upload\")"
+        },
+        {
+          "label": "Dify 文档上传",
+          "path": "scenic-guide/backend/app/services/dify.py",
+          "line": 99,
+          "anchor": "async def upload_document("
+        },
+        {
+          "label": "知识文档入库",
+          "path": "scenic-guide/backend/app/services/store.py",
+          "line": 969,
+          "anchor": "INSERT INTO knowledge_document ("
+        },
+        {
+          "label": "本地检索兜底",
+          "path": "scenic-guide/backend/app/services/store.py",
+          "line": 1106,
+          "anchor": "SELECT c.content, c.document_id, d.filename"
+        },
+        {
+          "label": "游客行为 ETL 链路",
+          "path": "scenic-guide/backend/scripts/import_tourism.py",
+          "line": 27,
+          "anchor": "ETL_VERSION = \"tourism-insight-v1.0.0\""
+        },
+        {
+          "label": "游客数据逐行校验",
+          "path": "scenic-guide/backend/scripts/import_tourism.py",
+          "line": 514,
+          "anchor": "if not 0 <= age <= 120:"
+        },
+        {
+          "label": "导入质量检查",
+          "path": "scenic-guide/backend/scripts/import_tourism.py",
+          "line": 612,
+          "anchor": "def add_quality_check("
+        },
+        {
+          "label": "游客分析数据服务",
+          "path": "scenic-guide/backend/app/services/tourism.py",
+          "line": 92,
+          "anchor": "class TourismStore:"
+        },
+        {
+          "label": "运营分析 KPI",
+          "path": "scenic-guide/backend/app/services/tourism.py",
+          "line": 418,
+          "anchor": "def overview(self, filters: TourismFilters)"
+        },
+        {
+          "label": "路线候选 SQL",
+          "path": "scenic-guide/backend/app/services/tourism.py",
+          "line": 1234,
+          "anchor": "SELECT d.attraction_id, d.attraction_name, d.canonical_type,"
+        },
+        {
+          "label": "游客分析只读接口",
+          "path": "scenic-guide/backend/app/api/tourism.py",
+          "line": 66,
+          "anchor": "@router.get(\"/overview\")"
+        }
+      ]
+    },
+    {
+      "key": "consume",
+      "title": "8. 落库方法与管理端消费",
+      "time": "15 分钟版补充",
+      "items": [
+        {
+          "label": "问答轮次落库",
+          "path": "scenic-guide/backend/app/services/store.py",
+          "line": 501,
+          "anchor": "def record_turn("
+        },
+        {
+          "label": "路线推荐落库",
+          "path": "scenic-guide/backend/app/services/store.py",
+          "line": 868,
+          "anchor": "def record_route("
+        },
+        {
+          "label": "情感分析聚合",
+          "path": "scenic-guide/backend/app/services/store.py",
+          "line": 703,
+          "anchor": "def sentiment(self)"
+        },
+        {
+          "label": "总览 KPI 聚合",
+          "path": "scenic-guide/backend/app/services/store.py",
+          "line": 605,
+          "anchor": "def kpis(self)"
+        },
+        {
+          "label": "管理台九个模块",
+          "path": "scenic-guide/admin/src/App.vue",
+          "line": 29,
+          "anchor": "const modules: Module[] = ["
+        },
+        {
+          "label": "数据大屏接口",
+          "path": "scenic-guide/backend/app/api/admin.py",
+          "line": 499,
+          "anchor": "@router.get(\"/dashboard\")"
+        },
+        {
+          "label": "路线效果分析接口",
+          "path": "scenic-guide/backend/app/api/admin.py",
+          "line": 601,
+          "anchor": "@router.get(\"/routes/analytics\")"
+        },
+        {
+          "label": "游客端路线生成",
+          "path": "scenic-guide/backend/app/api/public.py",
+          "line": 76,
+          "anchor": "@router.post(\"/routes/recommend\")"
+        },
+        {
+          "label": "游客运营分析页面",
+          "path": "scenic-guide/admin/src/views/TourismAnalysisView.vue",
+          "line": 1,
+          "anchor": "<script setup lang=\"ts\">"
+        }
+      ]
+    },
+    {
+      "key": "quality",
+      "title": "9. 语音回环与质量证据",
+      "time": "15 分钟版补充",
+      "items": [
+        {
+          "label": "数字人 ASR 上传",
+          "path": "digital-human/src/open_llm_vtuber/asr/omni_asr.py",
+          "line": 52,
+          "anchor": "/api/transcribe"
+        },
+        {
+          "label": "语音转写接口",
+          "path": "scenic-guide/backend/app/api/chat.py",
+          "line": 335,
+          "anchor": "@router.post(\"/transcribe\""
+        },
+        {
+          "label": "Omni 音频转写",
+          "path": "scenic-guide/backend/app/services/omni.py",
+          "line": 216,
+          "anchor": "async def transcribe_audio("
+        },
+        {
+          "label": "Omni 原生语音流",
+          "path": "scenic-guide/backend/app/services/omni.py",
+          "line": 197,
+          "anchor": "async def stream_speech("
+        },
+        {
+          "label": "WebSocket 文本会话",
+          "path": "scenic-guide/backend/app/api/session.py",
+          "line": 159,
+          "anchor": "@router.websocket(\"/ws/session\")"
+        },
+        {
+          "label": "事实问答题库",
+          "path": "scenic-guide/eval/questions.jsonl",
+          "line": 1,
+          "anchor": "{\"id\": \"q001\""
+        },
+        {
+          "label": "事实问答评测",
+          "path": "scenic-guide/eval/run_eval.py",
+          "line": 253,
+          "anchor": "if __name__ == \"__main__\":"
+        },
+        {
+          "label": "评测判分",
+          "path": "scenic-guide/eval/run_eval.py",
+          "line": 56,
+          "anchor": "def judge("
+        },
+        {
+          "label": "评测请求重试",
+          "path": "scenic-guide/eval/run_eval.py",
+          "line": 82,
+          "anchor": "async def post_with_retry("
+        },
+        {
+          "label": "麦克风端到端",
+          "path": "scenic-guide/eval/mic_e2e.py",
+          "line": 103,
+          "anchor": "def main() -> None:"
+        },
+        {
+          "label": "全栈功能自检",
+          "path": "scenic-guide/eval/fullstack_test.py",
+          "line": 744,
+          "anchor": "def main() -> int:"
+        },
+        {
+          "label": "首音频延迟测量",
+          "path": "scenic-guide/eval/run_latency.py",
+          "line": 211,
+          "anchor": "if __name__ == \"__main__\":"
+        },
+        {
+          "label": "后端单元测试",
+          "path": "scenic-guide/backend/tests/test_chat.py",
+          "line": 25,
+          "anchor": "def test_text_chat_returns_citations("
         }
       ]
     }

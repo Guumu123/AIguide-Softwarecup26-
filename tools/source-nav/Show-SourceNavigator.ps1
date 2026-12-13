@@ -47,6 +47,7 @@ function Get-AllNavigationItems {
                 RelativePath = $item.path
                 FullPath = Join-Path $script:ProjectRoot $item.path
                 Line = [int]$item.line
+                Anchor = [string]$item.anchor
             }
         }
     }
@@ -54,7 +55,7 @@ function Get-AllNavigationItems {
 }
 
 function Get-PathProblems {
-    # 自检源码文件是否存在、行号是否落在文件范围内。
+    # 自检源码文件是否存在、行号是否落在文件范围内，以及锚点文字是否仍然匹配。
     $problems = @()
 
     foreach ($item in Get-AllNavigationItems) {
@@ -63,9 +64,20 @@ function Get-PathProblems {
             continue
         }
 
-        $lineCount = @(Get-Content -LiteralPath $item.FullPath).Count
+        # 源码文件是无 BOM 的 UTF-8，必须显式指定编码读取；
+        # 否则 PowerShell 5.1 会按系统 ANSI 代码页解码，中文行会被吞掉、行号整体错位。
+        $content = @([System.IO.File]::ReadAllLines($item.FullPath, [System.Text.Encoding]::UTF8))
+        $lineCount = $content.Count
         if ($item.Line -lt 1 -or $item.Line -gt $lineCount) {
             $problems += "Line out of range: $($item.RelativePath):$($item.Line) (1-$lineCount)"
+            continue
+        }
+
+        if ($item.Anchor) {
+            $actual = $content[$item.Line - 1]
+            if (-not $actual.Contains($item.Anchor)) {
+                $problems += "Anchor mismatch: $($item.RelativePath):$($item.Line) (expected '$($item.Anchor)')"
+            }
         }
     }
 
@@ -255,6 +267,7 @@ if ($SelfTest) {
     $items = @(Get-AllNavigationItems)
     $problems = @(Get-PathProblems)
     Write-Host "Nav items    : $($items.Count)"
+    Write-Host "Anchors      : $(@($items | Where-Object { $_.Anchor }).Count)"
     Write-Host "Problems     : $($problems.Count)"
     foreach ($problem in $problems) {
         Write-Host "  - $problem"
@@ -363,7 +376,7 @@ function New-SourceButton {
         }
     })
     if ($script:ToolTip) {
-        $script:ToolTip.SetToolTip($button, "$($Item.path):$($Item.line)")
+        $script:ToolTip.SetToolTip($button, "$($Item.path):$($Item.line)" + $(if ($Item.anchor) { "  $($Item.anchor)" } else { "" }))
     }
     return $button
 }
