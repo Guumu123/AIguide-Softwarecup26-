@@ -18,6 +18,7 @@ import httpx
 
 from app.config import settings
 from app.services.http_client import shared_client
+from app.services.prompts import build_system_prompt
 
 
 def _silent_wav(milliseconds: int = 120) -> bytes:
@@ -137,24 +138,6 @@ class OmniAdapter:
         """把检索到的多个片段拼成模型上下文。"""
         return "\n\n".join(context or [])
 
-    @staticmethod
-    def _system_prompt(context_text: str) -> str:
-        """构造景区导览系统提示，约束模型只依据资料回答并保留精确数字。"""
-        base = (
-            "你是景区 AI 向导。回答要自然、简洁，适合直接语音播报。"
-            "只依据给定资料回答事实问题；资料不足时明确说明不知道，并建议人工服务。"
-            "不得编造票价、开放时间、高度、表演场次等精确数字。"
-            "遇到时间、票价、高度、数量等事实时，逐字保留资料中的数字、单位和限定词，"
-            "不要四舍五入、换算或省略“半”等词。"
-        )
-        if not context_text:
-            return base + "当前没有检索到景区资料，只能回答常识性或引导性问题。"
-        return (
-            base
-            + "\n\n以下是本轮检索到的景区资料，请优先采用并在关键事实上与资料保持一致：\n"
-            + context_text
-        )
-
     async def _stream_chat(
         self,
         messages: list[dict],
@@ -200,7 +183,10 @@ class OmniAdapter:
         context_text = self._context_text(context)
         async for delta in self._stream_chat(
             [
-                {"role": "system", "content": self._system_prompt(context_text)},
+                {
+                    "role": "system",
+                    "content": build_system_prompt(prompt, context_text),
+                },
                 {"role": "user", "content": prompt},
             ],
             with_audio=False,
@@ -217,7 +203,10 @@ class OmniAdapter:
         context_text = self._context_text(context)
         async for delta in self._stream_chat(
             [
-                {"role": "system", "content": self._system_prompt(context_text)},
+                {
+                    "role": "system",
+                    "content": build_system_prompt(prompt, context_text),
+                },
                 {"role": "user", "content": prompt},
             ],
             with_audio=True,

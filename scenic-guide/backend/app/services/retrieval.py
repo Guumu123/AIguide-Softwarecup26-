@@ -9,6 +9,7 @@ from collections import OrderedDict
 from app.config import settings
 from app.models.schemas import Citation
 from app.services.dify import dify
+from app.services.prompts import SCENARIO_ROUTE, detect_scenario
 from app.services.store import store
 
 
@@ -59,6 +60,32 @@ def _cache_put(key: str, citations: list[Citation], source: str) -> None:
         _cache.popitem(last=False)
 
 
+# 路径规划场景补充的检索词：让召回能命中含"路线规划"的资料块。
+_ROUTE_QUERY_HINTS = ("路线规划", "个性化游览路线", "游览路线")
+
+
+def _expand_query(query: str) -> str:
+    """路径规划场景扩展检索词，其他场景原样透传。"""
+    if detect_scenario(query) == SCENARIO_ROUTE:
+        return f"{query} {' '.join(_ROUTE_QUERY_HINTS)}"
+    return query
+
+
+def _boost_route_citations(citations: list[Citation]) -> list[Citation]:
+    """把含路线条目的引用排到前面，避免路线原文被别的片段挤掉。"""
+
+    def rank(item: Citation) -> int:
+        text = item.content or ""
+        hits = 0
+        if "路线规划" in text:
+            hits += 2
+        if "个性化游览路线" in text or "游览路线" in text:
+            hits += 1
+        return -hits
+
+    return sorted(citations, key=rank)
+
+
 async def retrieve(
     query: str,
     top_k: int | None = None,
@@ -68,18 +95,20 @@ async def retrieve(
     返回值中的 source 取值为 dify、local 或 none。调用方必须保留该字段，
     避免把本地回退结果误报成 Dify 检索结果。
 
-    top_k 缺省取 settings.retrieval_top_k，便于按需调宽或调窄。
+    top_k 缺省取 settings.retrieval_top_k（默认 12 条），便于按需调宽或调窄。
     """
-    limit = settings.retrieval_top_k if top_k is None else top_k
     key = _cache_key(query)
     cached = _cache_get(key)
     if cached is not None:
         return cached
 
+    limit = settings.retrieval_top_k if top_k is None else top_k
+    expanded = _expand_query(query)
     try:
         # 首选 Dify 的混合检索和 Rerank，能处理同义表达和跨段落语义召回。
-        citations = await dify.retrieve(query, top_k=limit)
+        citations = await dify.retrieve(expanded, top_k=limit)
         if citations:
+            citations = _boost_route_citations(citations)
             _cache_put(key, citations, "dify")
             return citations, "dify"
     except Exception as exc:
@@ -87,7 +116,7 @@ async def retrieve(
 
     # Dify 不可用或返回空结果时，使用本地分块与 FAQ 关键词检索兜底。
     # 本地兜底不写入缓存，避免 Dify 短暂故障被缓存放大成持续降级。
-    local_items = store.search_knowledge(query, top_k=max(limit, 6))
+    local_items = store.search_knowledge(expanded, top_k=max(limit, 6))
     citations = [
         Citation(
             content=item["content"],
@@ -96,4 +125,4 @@ async def retrieve(
         )
         for item in local_items
     ]
-    return citations, "local" if citations else "none"
+    return _boost_route_citations(citations), "local" if citations else "none"

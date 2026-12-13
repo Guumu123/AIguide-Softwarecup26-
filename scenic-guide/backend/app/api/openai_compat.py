@@ -17,6 +17,11 @@ from fastapi import APIRouter, Request
 from fastapi.responses import JSONResponse, StreamingResponse
 
 from app.services.omni import omni
+from app.services.prompts import (
+    SCENARIO_ROUTE,
+    detect_scenario,
+    route_fallback_answer,
+)
 from app.services.retrieval import retrieve
 from app.services.store import store
 
@@ -117,6 +122,12 @@ def _best_sentence(question: str, citations: list) -> str:
 
 def _fallback_answer(question: str, citations: list) -> str:
     """模型不可用或未配置 Key 时，用检索证据生成可演示的模板化回答。"""
+    if detect_scenario(question) == SCENARIO_ROUTE:
+        # 路径规划问题优先按"第几站"的顺序回退，避免把箭头长串直接念出来。
+        context_text = "\n\n".join(citation.content for citation in citations)
+        route_answer = route_fallback_answer(context_text, question)
+        if route_answer:
+            return route_answer
     if not citations:
         return (
             "这个问题我在当前景区资料里没有找到可靠依据。"
