@@ -1,0 +1,577 @@
+{
+  "summary": {
+    "generated_at": "2026-12-13T07:29:42+00:00",
+    "url": "ws://127.0.0.1:12393/client-ws",
+    "audio": "D:\\Desktop\\AI景区导览数字人-改进版\\logs\\demo\\asr_test_16k.wav",
+    "audio_duration_ms": 2538.6,
+    "runs": 30,
+    "warmup_runs": 1,
+    "success": 30,
+    "failed": 0,
+    "success_rate": 1.0,
+    "first_audio_ms": {
+      "p50": 4661.4,
+      "p95": 5468.3,
+      "max": 7675.8,
+      "mean": 4559.9
+    },
+    "first_audio_after_submit_ms": {
+      "p50": 4642.5,
+      "p95": 5449.7,
+      "max": 7657.4,
+      "mean": 4541.5
+    },
+    "target_ms": 5000.0,
+    "meets_target": false,
+    "chain_profile": "guide",
+    "chain": [
+      "browser WAV chunks",
+      "digital-human WebSocket mic-audio-data",
+      "guide /api/chat/audio/stream",
+      "SSE PCM chunks -> batched WAV payloads",
+      "digital-human WebSocket audio payload"
+    ]
+  },
+  "results": [
+    {
+      "ok": true,
+      "attempts": 1,
+      "transcript": "灵山大佛有多高？",
+      "display_text": "灵山大佛通高 88 米，其中佛体 79 米，莲花瓣 9 米。\n如果算上台基，总高度是 101.5 米。\n您是想看不含台基的佛身高度，还是含台基的总高呢？",
+      "first_audio_ms": 4851.2,
+      "first_audio_after_submit_ms": 4832.8,
+      "audio_bytes": 14444,
+      "initial_message_types": [
+        "group-update",
+        "full-text",
+        "set-model-and-conf",
+        "group-update",
+        "control"
+      ],
+      "started_at": "2026-12-13T07:26:41+00:00",
+      "run": 1
+    },
+    {
+      "ok": true,
+      "attempts": 1,
+      "transcript": "灵山大佛有多高？",
+      "display_text": "灵山大佛通高88米，其中佛体79米，莲花瓣9米。\n如果算上台基，总高度是101.5米。\n您可以根据需要选择关注主体高度还是包含台基的总高。",
+      "first_audio_ms": 4661.4,
+      "first_audio_after_submit_ms": 4642.5,
+      "audio_bytes": 14444,
+      "initial_message_types": [
+        "group-update",
+        "full-text",
+        "set-model-and-conf",
+        "group-update",
+        "control"
+      ],
+      "started_at": "2026-12-13T07:26:48+00:00",
+      "run": 2
+    },
+    {
+      "ok": true,
+      "attempts": 1,
+      "transcript": "灵山大佛有多高？",
+      "display_text": "灵山大佛通高 88 米，其中佛体 79 米，莲花瓣 9 米。  \n如果算上台基，总高度是 101.5 米。  \n您是想了解具体哪一段的高度呢？",
+      "first_audio_ms": 4407.7,
+      "first_audio_after_submit_ms": 4389.5,
+      "audio_bytes": 14444,
+      "initial_message_types": [
+        "group-update",
+        "full-text",
+        "set-model-and-conf",
+        "group-update",
+        "control"
+      ],
+      "started_at": "2026-12-13T07:26:54+00:00",
+      "run": 3
+    },
+    {
+      "ok": true,
+      "attempts": 1,
+      "transcript": "灵山大佛有多高？",
+      "display_text": "灵山大佛通高88米，其中佛体79米，莲花瓣9米。\n如果算上台基，总高度是101.5米。\n您是想看不含台基的88米，还是含台基的101.5米呢",
+      "first_audio_ms": 4741.0,
+      "first_audio_after_submit_ms": 4722.3,
+      "audio_bytes": 14444,
+      "initial_message_types": [
+        "group-update",
+        "full-text",
+        "set-model-and-conf",
+        "group-update",
+        "control"
+      ],
+      "started_at": "2026-12-13T07:27:00+00:00",
+      "run": 4
+    },
+    {
+      "ok": true,
+      "attempts": 1,
+      "transcript": "灵山大佛有多高？",
+      "display_text": "灵山大佛通高 88 米，其中佛体 79 米，莲花瓣 9 米。如果算上台基，总高度是 101.5 米。您是想看不含台基的高度，还是包含",
+      "first_audio_ms": 5030.8,
+      "first_audio_after_submit_ms": 5013.2,
+      "audio_bytes": 14444,
+      "initial_message_types": [
+        "group-update",
+        "full-text",
+        "set-model-and-conf",
+        "group-update",
+        "control"
+      ],
+      "started_at": "2026-12-13T07:27:06+00:00",
+      "run": 5
+    },
+    {
+      "ok": true,
+      "attempts": 1,
+      "transcript": "灵山大佛有多高？",
+      "display_text": "灵山大佛通高 88 米，其中佛体 79 米，莲花瓣 9 米。  \n如果算上台基，总高是 101.5 米。  \n摸到“抱佛脚”时，记得抬头看看这尊世界最高的露天青铜立像哦！",
+      "first_audio_ms": 5468.3,
+      "first_audio_after_submit_ms": 5449.7,
+      "audio_bytes": 14444,
+      "initial_message_types": [
+        "group-update",
+        "full-text",
+        "set-model-and-conf",
+        "group-update",
+        "control"
+      ],
+      "started_at": "2026-12-13T07:27:13+00:00",
+      "run": 6
+    },
+    {
+      "ok": true,
+      "attempts": 1,
+      "transcript": "灵山大佛有多高？",
+      "display_text": "灵山大佛通高88米，其中佛体79米，莲花瓣9米。\n如果算上台基，总高度是101.5米。\n您是想看不含台基的佛体高度，还是包含台基的总高度呢？",
+      "first_audio_ms": 4714.3,
+      "first_audio_after_submit_ms": 4695.4,
+      "audio_bytes": 14444,
+      "initial_message_types": [
+        "group-update",
+        "full-text",
+        "set-model-and-conf",
+        "group-update",
+        "control"
+      ],
+      "started_at": "2026-12-13T07:27:20+00:00",
+      "run": 7
+    },
+    {
+      "ok": true,
+      "attempts": 1,
+      "transcript": "灵山大佛有多高？",
+      "display_text": "灵山大佛通高88米，其中佛体79米，莲花瓣9米。\n如果算上台基，总高度是101.5米。\n您可以根据需要选择是否包含台基来理解它的高度。\n\n祝您在灵山玩得开心！",
+      "first_audio_ms": 4815.6,
+      "first_audio_after_submit_ms": 4797.7,
+      "audio_bytes": 14444,
+      "initial_message_types": [
+        "group-update",
+        "full-text",
+        "set-model-and-conf",
+        "group-update",
+        "control"
+      ],
+      "started_at": "2026-12-13T07:27:26+00:00",
+      "run": 8
+    },
+    {
+      "ok": true,
+      "attempts": 1,
+      "transcript": "灵山大佛有多高？",
+      "display_text": "灵山大佛通高 88 米，其中佛体 79 米，莲花瓣 9 米。\n如果算上台基，总高度是 101.5 米。\n您是想看不含台基的佛身，还是包含台基的整体",
+      "first_audio_ms": 4718.8,
+      "first_audio_after_submit_ms": 4700.2,
+      "audio_bytes": 14444,
+      "initial_message_types": [
+        "group-update",
+        "full-text",
+        "set-model-and-conf",
+        "group-update",
+        "control"
+      ],
+      "started_at": "2026-12-13T07:27:32+00:00",
+      "run": 9
+    },
+    {
+      "ok": true,
+      "attempts": 1,
+      "transcript": "灵山大佛有多高？",
+      "display_text": "灵山大佛通高88米，其中佛体79米，莲花瓣9米。\n如果算上台基，总高度是101.5米。\n您是想看不含台基的佛体高度，还是包含台基的总高度呢？",
+      "first_audio_ms": 4526.4,
+      "first_audio_after_submit_ms": 4508.0,
+      "audio_bytes": 14444,
+      "initial_message_types": [
+        "group-update",
+        "full-text",
+        "set-model-and-conf",
+        "group-update",
+        "control"
+      ],
+      "started_at": "2026-12-13T07:27:38+00:00",
+      "run": 10
+    },
+    {
+      "ok": true,
+      "attempts": 1,
+      "transcript": "灵山大佛有多高？",
+      "display_text": "灵山大佛通高88米，其中佛体79米，莲花瓣9米。\n如果算上台基，总高度是101.5米。\n您是想看不含台基的佛身高度，还是包含台基的总高呢？",
+      "first_audio_ms": 4495.3,
+      "first_audio_after_submit_ms": 4477.2,
+      "audio_bytes": 14444,
+      "initial_message_types": [
+        "group-update",
+        "full-text",
+        "set-model-and-conf",
+        "group-update",
+        "control"
+      ],
+      "started_at": "2026-12-13T07:27:44+00:00",
+      "run": 11
+    },
+    {
+      "ok": true,
+      "attempts": 1,
+      "transcript": "灵山大佛有多高？",
+      "display_text": "灵山大佛通高 88 米，其中佛体 79 米，莲花瓣 9 米。\n如果算上台基，总高度是 101.5 米。\n您可以根据需要选择关注主体还是整体高度。",
+      "first_audio_ms": 4646.2,
+      "first_audio_after_submit_ms": 4627.4,
+      "audio_bytes": 14444,
+      "initial_message_types": [
+        "group-update",
+        "full-text",
+        "set-model-and-conf",
+        "group-update",
+        "control"
+      ],
+      "started_at": "2026-12-13T07:27:51+00:00",
+      "run": 12
+    },
+    {
+      "ok": true,
+      "attempts": 1,
+      "transcript": "灵山大佛有多高？",
+      "display_text": "灵山大佛通高 88 米，其中佛体 79 米，莲花瓣 9 米。如果算上台基，总高度是 101.5 米。您想重点看哪一段呢？",
+      "first_audio_ms": 4303.3,
+      "first_audio_after_submit_ms": 4284.8,
+      "audio_bytes": 14444,
+      "initial_message_types": [
+        "group-update",
+        "full-text",
+        "set-model-and-conf",
+        "group-update",
+        "control"
+      ],
+      "started_at": "2026-12-13T07:27:57+00:00",
+      "run": 13
+    },
+    {
+      "ok": true,
+      "attempts": 1,
+      "transcript": "灵山大佛有多高？",
+      "display_text": "灵山大佛通高 88 米，其中佛体 79 米，莲花瓣 9 米。\n如果算上台基，总高度是 101.5 米。\n您是想看不含台基的佛身高度，还是包含台基的总",
+      "first_audio_ms": 5138.8,
+      "first_audio_after_submit_ms": 5120.9,
+      "audio_bytes": 14444,
+      "initial_message_types": [
+        "group-update",
+        "full-text",
+        "set-model-and-conf",
+        "group-update",
+        "control"
+      ],
+      "started_at": "2026-12-13T07:28:02+00:00",
+      "run": 14
+    },
+    {
+      "ok": true,
+      "attempts": 1,
+      "transcript": "灵山大佛有多高？",
+      "display_text": "灵山大佛通高88米，其中佛体79米，莲花瓣9米。如果算上台基，总高度是101.5米。您是想摸一摸还是想看看全景呢？",
+      "first_audio_ms": 4431.2,
+      "first_audio_after_submit_ms": 4412.4,
+      "audio_bytes": 14444,
+      "initial_message_types": [
+        "group-update",
+        "full-text",
+        "set-model-and-conf",
+        "group-update",
+        "control"
+      ],
+      "started_at": "2026-12-13T07:28:09+00:00",
+      "run": 15
+    },
+    {
+      "ok": true,
+      "attempts": 1,
+      "transcript": "灵山大佛有多高？",
+      "display_text": "灵山大佛通高 88 米，其中佛体 79 米，莲花瓣 9 米。\n如果算上台基，总高度是 101.5 米。\n您是想看不含",
+      "first_audio_ms": 4492.1,
+      "first_audio_after_submit_ms": 4473.1,
+      "audio_bytes": 14444,
+      "initial_message_types": [
+        "group-update",
+        "full-text",
+        "set-model-and-conf",
+        "group-update",
+        "control"
+      ],
+      "started_at": "2026-12-13T07:28:15+00:00",
+      "run": 16
+    },
+    {
+      "ok": true,
+      "attempts": 1,
+      "transcript": "灵山大佛有多高？",
+      "display_text": "灵山大佛通高 88 米，其中佛体 79 米，莲花瓣 9 米。\n如果算上台基，总高度是 101.5 米。\n您是想看不含台基的",
+      "first_audio_ms": 7675.8,
+      "first_audio_after_submit_ms": 7657.4,
+      "audio_bytes": 14444,
+      "initial_message_types": [
+        "group-update",
+        "full-text",
+        "set-model-and-conf",
+        "group-update",
+        "control"
+      ],
+      "started_at": "2026-12-13T07:28:21+00:00",
+      "run": 17
+    },
+    {
+      "ok": true,
+      "attempts": 1,
+      "transcript": "灵山大佛有多高？",
+      "display_text": "灵山大佛通高 88 米，其中佛体 79 米，莲花瓣 9 米。如果包含台基，总高度",
+      "first_audio_ms": 2228.9,
+      "first_audio_after_submit_ms": 2210.6,
+      "audio_bytes": 14444,
+      "initial_message_types": [
+        "group-update",
+        "full-text",
+        "set-model-and-conf",
+        "group-update",
+        "control"
+      ],
+      "started_at": "2026-12-13T07:28:30+00:00",
+      "run": 18
+    },
+    {
+      "ok": true,
+      "attempts": 1,
+      "transcript": "灵山大佛有多高？",
+      "display_text": "灵山大佛通高 88 米，其中佛体 79 米、莲花瓣 9 米。\n如果算上台基，总高度是 101.5 米。\n您想重点看哪一段",
+      "first_audio_ms": 4182.6,
+      "first_audio_after_submit_ms": 4164.0,
+      "audio_bytes": 14444,
+      "initial_message_types": [
+        "group-update",
+        "full-text",
+        "set-model-and-conf",
+        "group-update",
+        "control"
+      ],
+      "started_at": "2026-12-13T07:28:34+00:00",
+      "run": 19
+    },
+    {
+      "ok": true,
+      "attempts": 1,
+      "transcript": "灵山大佛有多高？",
+      "display_text": "灵山大佛通高 88 米，其中佛体 79 米，莲花瓣 9 米。如果算上台基，总高是 101.5 米。您是想看主体高度还是含台基的总高度？",
+      "first_audio_ms": 4445.3,
+      "first_audio_after_submit_ms": 4426.9,
+      "audio_bytes": 14444,
+      "initial_message_types": [
+        "group-update",
+        "full-text",
+        "set-model-and-conf",
+        "group-update",
+        "control"
+      ],
+      "started_at": "2026-12-13T07:28:40+00:00",
+      "run": 20
+    },
+    {
+      "ok": true,
+      "attempts": 1,
+      "transcript": "灵山大佛有多高？",
+      "display_text": "灵山大佛通高88米，其中佛体79米，莲花瓣9米。\n如果算上台基，总高度是101.5米。\n您是想看不含台基的88米，还是含台基的10",
+      "first_audio_ms": 4601.4,
+      "first_audio_after_submit_ms": 4581.8,
+      "audio_bytes": 14444,
+      "initial_message_types": [
+        "group-update",
+        "full-text",
+        "set-model-and-conf",
+        "group-update",
+        "control"
+      ],
+      "started_at": "2026-12-13T07:28:46+00:00",
+      "run": 21
+    },
+    {
+      "ok": true,
+      "attempts": 1,
+      "transcript": "灵山大佛有多高？",
+      "display_text": "灵山大佛通高 88 米，其中佛体 79 米，莲花瓣 9 米。\n如果算上台基，总高度是 101.5 米。\n您是想看不含台基的佛身，",
+      "first_audio_ms": 4671.0,
+      "first_audio_after_submit_ms": 4652.4,
+      "audio_bytes": 14444,
+      "initial_message_types": [
+        "group-update",
+        "full-text",
+        "set-model-and-conf",
+        "group-update",
+        "control"
+      ],
+      "started_at": "2026-12-13T07:28:52+00:00",
+      "run": 22
+    },
+    {
+      "ok": true,
+      "attempts": 1,
+      "transcript": "灵山大佛有多高？",
+      "display_text": "灵山大佛通高 88 米，其中佛体 79 米，莲花瓣 9 米。  \n如果算上台基，总高度是 101.5 米。  \n您是想了解不含台基的高度，还是包含台基的总高",
+      "first_audio_ms": 2312.3,
+      "first_audio_after_submit_ms": 2294.0,
+      "audio_bytes": 14444,
+      "initial_message_types": [
+        "group-update",
+        "full-text",
+        "set-model-and-conf",
+        "group-update",
+        "control"
+      ],
+      "started_at": "2026-12-13T07:28:58+00:00",
+      "run": 23
+    },
+    {
+      "ok": true,
+      "attempts": 1,
+      "transcript": "灵山大佛有多高？",
+      "display_text": "灵山大佛通高 88 米，其中佛体 79 米，莲花瓣 9 米。\n如果算上台基，总高度是 101.5 米。\n您是想看不含台基的佛身高度，还是含台基的总高度呢？",
+      "first_audio_ms": 5407.3,
+      "first_audio_after_submit_ms": 5387.8,
+      "audio_bytes": 14444,
+      "initial_message_types": [
+        "group-update",
+        "full-text",
+        "set-model-and-conf",
+        "group-update",
+        "control"
+      ],
+      "started_at": "2026-12-13T07:29:02+00:00",
+      "run": 24
+    },
+    {
+      "ok": true,
+      "attempts": 1,
+      "transcript": "灵山大佛有多高？",
+      "display_text": "灵山大佛通高 88 米，其中佛体 79 米、莲花瓣 9 米。\n如果算上台基，总高度是 101.5 米。\n您是想看",
+      "first_audio_ms": 2328.7,
+      "first_audio_after_submit_ms": 2310.5,
+      "audio_bytes": 14444,
+      "initial_message_types": [
+        "group-update",
+        "full-text",
+        "set-model-and-conf",
+        "group-update",
+        "control"
+      ],
+      "started_at": "2026-12-13T07:29:09+00:00",
+      "run": 25
+    },
+    {
+      "ok": true,
+      "attempts": 1,
+      "transcript": "灵山大佛有多高？",
+      "display_text": "灵山大佛通高88米，其中佛体79米，莲花瓣9米。\n如果算上台基，总高度是101.5米。\n您是想看不含台基的佛身高度，还是包含台基的总高呢？",
+      "first_audio_ms": 4709.5,
+      "first_audio_after_submit_ms": 4691.4,
+      "audio_bytes": 14444,
+      "initial_message_types": [
+        "group-update",
+        "full-text",
+        "set-model-and-conf",
+        "group-update",
+        "control"
+      ],
+      "started_at": "2026-12-13T07:29:13+00:00",
+      "run": 26
+    },
+    {
+      "ok": true,
+      "attempts": 1,
+      "transcript": "灵山大佛有多高？",
+      "display_text": "灵山大佛通高 88 米，其中佛体 79 米、莲花瓣 9 米。\n如果算上台基，总高度是 101.5 米。\n您是想看不含台基的",
+      "first_audio_ms": 4971.0,
+      "first_audio_after_submit_ms": 4952.6,
+      "audio_bytes": 14444,
+      "initial_message_types": [
+        "group-update",
+        "full-text",
+        "set-model-and-conf",
+        "group-update",
+        "control"
+      ],
+      "started_at": "2026-12-13T07:29:19+00:00",
+      "run": 27
+    },
+    {
+      "ok": true,
+      "attempts": 1,
+      "transcript": "灵山大佛有多高？",
+      "display_text": "灵山大佛通高 88 米，其中佛体 79 米，莲花瓣 9 米。\n如果算上台基，总高度是 101.5 米。\n您想摸一摸大佛的脚感受福气吗？",
+      "first_audio_ms": 4875.9,
+      "first_audio_after_submit_ms": 4858.2,
+      "audio_bytes": 14444,
+      "initial_message_types": [
+        "group-update",
+        "full-text",
+        "set-model-and-conf",
+        "group-update",
+        "control"
+      ],
+      "started_at": "2026-12-13T07:29:25+00:00",
+      "run": 28
+    },
+    {
+      "ok": true,
+      "attempts": 1,
+      "transcript": "灵山大佛有多高？",
+      "display_text": "灵山大佛通高 88 米，其中佛体 79 米、莲花瓣 9 米。\n若含台基，总高度为 101.5 米。\n您是想看不含台基的佛体高度，还是包含台基的总高度呢？",
+      "first_audio_ms": 4716.1,
+      "first_audio_after_submit_ms": 4697.9,
+      "audio_bytes": 14444,
+      "initial_message_types": [
+        "group-update",
+        "full-text",
+        "set-model-and-conf",
+        "group-update",
+        "control"
+      ],
+      "started_at": "2026-12-13T07:29:32+00:00",
+      "run": 29
+    },
+    {
+      "ok": true,
+      "attempts": 1,
+      "transcript": "灵山大佛有多高？",
+      "display_text": "灵山大佛通高88米，其中佛体79米、莲花瓣9米。如果算上台基，总高度是101.5米。您是想看不含台基的高度吗",
+      "first_audio_ms": 4230.2,
+      "first_audio_after_submit_ms": 4211.6,
+      "audio_bytes": 14444,
+      "initial_message_types": [
+        "group-update",
+        "full-text",
+        "set-model-and-conf",
+        "group-update",
+        "control"
+      ],
+      "started_at": "2026-12-13T07:29:38+00:00",
+      "run": 30
+    }
+  ]
+}

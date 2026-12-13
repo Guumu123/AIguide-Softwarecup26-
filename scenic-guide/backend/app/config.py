@@ -59,6 +59,13 @@ class Settings:
     # 检索结果缓存：同一问题在知识库未变更期间复用 Dify 结果，缩短首音频链路。
     retrieval_cache_ttl: float = float(os.getenv("RETRIEVAL_CACHE_TTL", "300"))
     retrieval_cache_size: int = int(os.getenv("RETRIEVAL_CACHE_SIZE", "64"))
+    # 检索条数：Dify 混合检索默认只回 4 条，精确数字类问题会召回不到含该数字的片段，
+    # 数字人只能回答"需要帮您确认"。8 道数字事实题实测（Dify 在线，同一提示词）：
+    # top_k=4 为 0/8 通过，top_k=8 为 7/8，top_k=12 与 16 均为 8/8；
+    # 其中"灵山胜境占地约 30 万平方米"需 top_k≥9 才召回得到。
+    # 代价是上下文变长（每题约 3100–5500 字符），端到端首音频 P50 增加约 130 ms。
+    # 实测报告见 eval/reports/eval-topk12-q8-difyup-20261213.json。
+    retrieval_top_k: int = int(os.getenv("RETRIEVAL_TOP_K", "12"))
     # 启动预热：提前打通 DashScope 连接与模型路由，消除首次请求的长尾延迟。
     omni_warmup_enabled: bool = os.getenv(
         "OMNI_WARMUP_ENABLED", "1"

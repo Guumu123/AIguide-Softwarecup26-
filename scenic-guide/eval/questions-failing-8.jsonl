@@ -1,0 +1,8 @@
+{"id": "q054", "category": "数字事实", "question": "佛教文化博览馆总建筑面积多少？", "expected_groups": [["10000平方米", "1万平方米", "10000 平方米"]], "source_fact": "museum-area", "variant": 1}
+{"id": "q055", "category": "数字事实", "question": "灵山梵宫建筑面积多少？", "expected_groups": [["7.2万平方米", "72000平方米", "7.2 万平方米"]], "source_fact": "fan-palace-area", "variant": 1}
+{"id": "q063", "category": "数字事实", "question": "五印坛城壁画总面积多少？", "expected_groups": [["1500平方米", "1500 平方米"]], "source_fact": "mandala-murals", "variant": 1}
+{"id": "q071", "category": "运营信息", "question": "景区素面套餐多少钱？", "expected_groups": [["35元", "35 元"]], "source_fact": "noodle-price", "variant": 1}
+{"id": "q079", "category": "数字事实", "question": "梵天花海总占地约多少平方米？", "expected_groups": [["30000平方米", "3万平方米", "30000 平方米"]], "source_fact": "flower-sea-area", "variant": 1}
+{"id": "q080", "category": "数字事实", "question": "梵天花海木栈道总长约多少米？", "expected_groups": [["1500米", "1500 米"]], "source_fact": "flower-sea-boardwalk", "variant": 1}
+{"id": "q089", "category": "数字事实", "question": "灵山胜境占地面积约多少平方米？", "expected_groups": [["30万平方米", "300000平方米", "30万"]], "source_fact": "scenic-area", "variant": 1}
+{"id": "q099", "category": "历史文化", "question": "五印坛城壁画由哪三部分组成？", "expected_groups": [["中央曼茶罗"], ["金刚界曼茶罗"], ["胎藏界曼茶罗"]], "source_fact": "three-mandalas", "variant": 1}
