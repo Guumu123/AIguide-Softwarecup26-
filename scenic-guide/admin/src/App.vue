@@ -130,6 +130,9 @@ async function signOut() {
   await logout();
 }
 
+// 右上角「操作手册」：打开项目速览对话框，首次接触系统的人也能在一屏内看懂。
+const manualOpen = ref(false);
+
 // 右上角刷新按钮：只刷新当前页面的数据，并显示该页上次刷新的时间。
 const activeRefresh = computed(() => pageRefreshState(activeKey.value));
 const lastRefreshText = computed(() => formatRefreshTime(activeRefresh.value.at));
@@ -193,7 +196,7 @@ function refreshNow() {
           <span class="refresh-hint">上次刷新 {{ lastRefreshText }}</span>
           <el-tag type="warning" effect="plain">演示环境</el-tag>
           <el-tag effect="plain">{{ admin.username }}</el-tag>
-          <el-button>操作手册</el-button>
+          <el-button @click="manualOpen = true">操作手册</el-button>
           <el-button @click="signOut">退出登录</el-button>
         </div>
       </header>
@@ -215,5 +218,66 @@ function refreshNow() {
         "
       />
     </main>
+
+    <el-dialog
+      v-model="manualOpen"
+      title="操作手册 · 项目速览"
+      width="720px"
+      align-center
+      class="manual-dialog"
+    >
+      <div class="manual">
+        <section>
+          <h3>这个系统做什么</h3>
+          <p>
+            面向景区的导览数字人：游客问一句话，系统检索景区资料，用带形象和音色的数字人语音作答，
+            回答连同引用与耗时一起落库，再由后台做运营分析。全部服务跑在本机，可离线演示。
+          </p>
+        </section>
+
+        <section>
+          <h3>一次问答经过哪几步</h3>
+          <ol class="manual-steps">
+            <li><b>入口</b>　数字人侧只认 OpenAI 兼容协议（<code>/v1</code>），后台走 <code>/api</code>。</li>
+            <li><b>检索</b>　Dify 混合检索 + 显式 Rerank 优先；Dify 异常时自动回退 SQLite 关键词与 FAQ，来源如实返回。</li>
+            <li><b>生成</b>　Qwen3-Omni 一次产出文字与原生语音，SSE 依次回传转写、引用、文本、音频。</li>
+            <li><b>落库</b>　回答、引用与错误码写在同一个事务里。</li>
+            <li><b>消费</b>　大屏、感受度、对话管理与路线效果读同一份 SQLite。</li>
+          </ol>
+        </section>
+
+        <section>
+          <h3>九个模块</h3>
+          <p class="manual-tags">
+            <span>数据总览</span><span>知识库管理</span><span>数字人形象</span>
+            <span>游客感受度</span><span>数据大屏</span><span>运行控制</span>
+            <span>对话管理</span><span>游客运营分析</span><span>路线效果</span>
+          </p>
+          <p class="manual-hint">P0 必选模块是知识库、形象、感受度、大屏与运行控制；P1 辅助分析是总览、对话、运营分析与路线效果。</p>
+        </section>
+
+        <section>
+          <h3>实测口径</h3>
+          <div class="manual-metrics">
+            <div><strong>100 / 100</strong><span>事实问答准确率</span></div>
+            <div><strong>3.93 / 4.89 s</strong><span>首音频 P50 / P95，30 次全部成功</span></div>
+            <div><strong>10 / 10</strong><span>语音问答回归</span></div>
+          </div>
+        </section>
+
+        <section>
+          <h3>边界</h3>
+          <ul class="manual-limits">
+            <li>运行库是 SQLite；PostgreSQL 只有目标 DDL，仓储层尚未切换。</li>
+            <li>语音是半双工：手动录音、转写、生成、播报，播报中可手动打断。</li>
+            <li>数字人底座是 Open-LLM-VTuber 1.2.1（MIT）；自研部分是知识网关、Omni 适配、语音桥接、后台与游客分析。</li>
+          </ul>
+        </section>
+      </div>
+
+      <template #footer>
+        <el-button type="primary" @click="manualOpen = false">知道了</el-button>
+      </template>
+    </el-dialog>
   </div>
 </template>

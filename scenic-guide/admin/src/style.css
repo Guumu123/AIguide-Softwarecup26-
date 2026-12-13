@@ -878,3 +878,114 @@ nav small {
     gap: 12px;
   }
 }
+
+/* 操作手册对话框：一屏讲清定位、链路、模块、口径与边界。 */
+.manual-dialog {
+  max-width: 92vw;
+}
+
+.manual-dialog .el-dialog__body {
+  max-height: 64vh;
+  overflow-y: auto;
+  padding-top: 6px;
+}
+
+.manual {
+  display: grid;
+  gap: 18px;
+  color: var(--ink);
+}
+
+.manual section h3 {
+  margin: 0 0 8px;
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: var(--teal);
+}
+
+.manual section p {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.75;
+  color: #3f5b57;
+}
+
+.manual-steps {
+  margin: 0;
+  padding-left: 20px;
+  display: grid;
+  gap: 6px;
+  font-size: 13px;
+  line-height: 1.7;
+  color: #3f5b57;
+}
+
+.manual-steps b {
+  color: var(--ink);
+}
+
+.manual code {
+  padding: 1px 6px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: #eef6f4;
+  font-family: "Consolas", "Courier New", monospace;
+  font-size: 12px;
+}
+
+.manual-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.manual-tags span {
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--teal-soft);
+  color: #0b4f4a;
+  font-size: 12px;
+}
+
+.manual .manual-hint {
+  margin-top: 10px;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.manual-metrics {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.manual-metrics div {
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: #f7fbfa;
+  display: grid;
+  gap: 4px;
+}
+
+.manual-metrics strong {
+  font-size: 18px;
+  color: var(--teal);
+}
+
+.manual-metrics span {
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--muted);
+}
+
+.manual-limits {
+  margin: 0;
+  padding-left: 20px;
+  display: grid;
+  gap: 6px;
+  font-size: 13px;
+  line-height: 1.7;
+  color: #3f5b57;
+}
